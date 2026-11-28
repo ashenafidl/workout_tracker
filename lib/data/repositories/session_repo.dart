@@ -1,4 +1,6 @@
 import "package:drift/drift.dart";
+import "package:workout_tracker/data/models/exercise_activity.dart";
+import "package:workout_tracker/data/models/exercises.dart";
 import "package:workout_tracker/data/models/programs.dart";
 import "package:workout_tracker/data/models/session_history.dart";
 import "package:workout_tracker/data/services/session_durations.dart";
@@ -27,6 +29,134 @@ class SessionRepo {
     await for (final _ in updates) {
       yield await _loadSessionHistory();
     }
+  }
+
+  /// Completed sessions that logged [exerciseId], newest first, each with the
+  /// sets done for that exercise in the order they were performed.
+  Stream<List<ExerciseActivityEntry>> watchExerciseActivity(
+    int exerciseId,
+  ) async* {
+    yield await _loadExerciseActivity(exerciseId);
+    final updates = _db.tableUpdates(
+      TableUpdateQuery.onAllTables([
+        _db.workoutSessions,
+        _db.workouts,
+        _db.programs,
+        _db.sessionCircuits,
+        _db.sessionExerciseLogs,
+        _db.challengeLogs,
+      ]),
+    );
+    await for (final _ in updates) {
+      yield await _loadExerciseActivity(exerciseId);
+    }
+  }
+
+  Future<List<ExerciseActivityEntry>> _loadExerciseActivity(
+    int exerciseId,
+  ) async {
+    final setsBySession = <int, List<ExerciseActivitySet>>{};
+
+    final circuitRows =
+        await (_db.select(_db.sessionExerciseLogs).join([
+              innerJoin(
+                _db.sessionCircuits,
+                _db.sessionCircuits.id.equalsExp(
+                  _db.sessionExerciseLogs.circuitId,
+                ),
+              ),
+            ])..where(
+              _db.sessionExerciseLogs.exerciseId.equals(exerciseId) &
+                  _db.sessionExerciseLogs.completedAt.isNotNull(),
+            ))
+            .get();
+    for (final row in circuitRows) {
+      final log = row.readTable(_db.sessionExerciseLogs);
+      final circuit = row.readTable(_db.sessionCircuits);
+      setsBySession
+          .putIfAbsent(circuit.sessionId, () => [])
+          .add(
+            ExerciseActivitySet(
+              type: log.exerciseType,
+              loggedAt: log.completedAt!,
+              side: log.side,
+              circuitNumber: circuit.circuitNumber,
+              reps: log.exerciseType == ExerciseType.reps
+                  ? log.actualReps ?? log.targetReps
+                  : null,
+              durationSeconds: log.exerciseType == ExerciseType.duration
+                  ? log.actualDurationSeconds ?? log.targetDurationSeconds
+                  : null,
+            ),
+          );
+    }
+
+    final challengeLogs = await (_db.select(
+      _db.challengeLogs,
+    )..where((log) => log.exerciseId.equals(exerciseId))).get();
+    for (final log in challengeLogs) {
+      setsBySession
+          .putIfAbsent(log.sessionId, () => [])
+          .add(
+            ExerciseActivitySet(
+              type: log.exerciseType,
+              loggedAt: log.loggedAt,
+              side: log.side,
+              reps: log.reps,
+              durationSeconds: log.durationSeconds,
+            ),
+          );
+    }
+
+    if (setsBySession.isEmpty) return const [];
+
+    final sessionRows =
+        await (_db.select(_db.workoutSessions).join([
+                innerJoin(
+                  _db.workouts,
+                  _db.workouts.id.equalsExp(_db.workoutSessions.workoutId),
+                ),
+                innerJoin(
+                  _db.programs,
+                  _db.programs.id.equalsExp(_db.workoutSessions.programId),
+                ),
+              ])
+              ..where(
+                _db.workoutSessions.id.isIn(setsBySession.keys) &
+                    _db.workoutSessions.completedAt.isNotNull(),
+              )
+              ..orderBy([
+                OrderingTerm(
+                  expression: _db.workoutSessions.completedAt,
+                  mode: OrderingMode.desc,
+                ),
+              ]))
+            .get();
+
+    return [
+      for (final row in sessionRows)
+        _toActivityEntry(
+          session: row.readTable(_db.workoutSessions),
+          workout: row.readTable(_db.workouts),
+          program: row.readTable(_db.programs),
+          sets: setsBySession[row.readTable(_db.workoutSessions).id]!,
+        ),
+    ];
+  }
+
+  ExerciseActivityEntry _toActivityEntry({
+    required WorkoutSession session,
+    required Workout workout,
+    required Program program,
+    required List<ExerciseActivitySet> sets,
+  }) {
+    return ExerciseActivityEntry(
+      session: session,
+      workoutName: workout.name,
+      programName: program.name,
+      workoutKind: workout.kind,
+      sets: sets..sort((a, b) => a.loggedAt.compareTo(b.loggedAt)),
+    );
   }
 
   Future<List<SessionHistoryEntry>> _loadSessionHistory() async {

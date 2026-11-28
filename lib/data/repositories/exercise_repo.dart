@@ -55,6 +55,54 @@ class ExerciseRepo {
     });
   }
 
+  Stream<ExerciseWithTypes?> watchExerciseWithTypes(int id) {
+    return watchAllExercisesWithTypes().map((list) {
+      for (final exercise in list) {
+        if (exercise.exercise.id == id) return exercise;
+      }
+      return null;
+    });
+  }
+
+  /// Workouts whose template includes [exerciseId], ordered by program and
+  /// workout position.
+  Stream<List<ExerciseUsage>> watchExerciseUsages(int exerciseId) {
+    final query =
+        _db.selectOnly(_db.workoutExercises, distinct: true).join([
+            innerJoin(
+              _db.workouts,
+              _db.workouts.id.equalsExp(_db.workoutExercises.workoutId),
+            ),
+            innerJoin(
+              _db.programs,
+              _db.programs.id.equalsExp(_db.workouts.programId),
+            ),
+          ])
+          ..addColumns([
+            _db.workouts.id,
+            _db.workouts.name,
+            _db.programs.id,
+            _db.programs.name,
+          ])
+          ..where(_db.workoutExercises.exerciseId.equals(exerciseId))
+          ..orderBy([
+            OrderingTerm(expression: _db.programs.name),
+            OrderingTerm(expression: _db.workouts.position),
+          ]);
+
+    return query.watch().map((rows) {
+      return [
+        for (final row in rows)
+          ExerciseUsage(
+            workoutId: row.read(_db.workouts.id)!,
+            workoutName: row.read(_db.workouts.name)!,
+            programId: row.read(_db.programs.id)!,
+            programName: row.read(_db.programs.name)!,
+          ),
+      ];
+    });
+  }
+
   Future<int> addExercise({
     required String name,
     String? description,

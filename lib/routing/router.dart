@@ -3,6 +3,7 @@ import "package:material_ui/material_ui.dart";
 import "package:workout_tracker/core/widgets/scaffold_with_navbar.dart";
 import "package:workout_tracker/data/models/challenge.dart";
 import "package:workout_tracker/data/models/workout.dart";
+import "package:workout_tracker/ui/exercises/widgets/exercise_detail_screen.dart";
 import "package:workout_tracker/ui/exercises/widgets/exercises_screen.dart";
 import "package:workout_tracker/ui/history/widgets/history_screen.dart";
 import "package:workout_tracker/ui/home/widgets/home_screen.dart";
@@ -127,6 +128,24 @@ final GoRouter appRouter = GoRouter(
                   path: "exercises",
                   parentNavigatorKey: _rootNavigatorKey,
                   builder: (context, state) => const ExercisesScreen(),
+                  routes: [
+                    GoRoute(
+                      path: ":exerciseId(\\d+)",
+                      parentNavigatorKey: _rootNavigatorKey,
+                      builder: (context, state) {
+                        final raw = state.pathParameters["exerciseId"]!;
+                        final exerciseId = int.tryParse(raw);
+
+                        if (exerciseId == null) {
+                          return const Scaffold(
+                            body: Center(child: Text("Invalid exercise")),
+                          );
+                        }
+
+                        return ExerciseDetailScreen(exerciseId: exerciseId);
+                      },
+                    ),
+                  ],
                 ),
               ],
             ),

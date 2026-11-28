@@ -13,6 +13,20 @@ class ExerciseWithTypes {
   ExerciseType get defaultType => supportedTypes.first;
 }
 
+class ExerciseUsage {
+  const new({
+    required this.workoutId,
+    required this.workoutName,
+    required this.programId,
+    required this.programName,
+  });
+
+  final int workoutId;
+  final String workoutName;
+  final int programId;
+  final String programName;
+}
+
 class WorkoutExerciseInput {
   const new({
     required this.exerciseId,

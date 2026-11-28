@@ -1,3 +1,4 @@
+import "package:go_router/go_router.dart";
 import "package:material_ui/material_ui.dart";
 import "package:phosphor_icons/phosphor_icons.dart";
 import "package:workout_tracker/config/dependencies.dart";
@@ -165,15 +166,8 @@ class _ExercisesScreenState extends State<ExercisesScreen> {
                     },
                     child: ExerciseTile(
                       exerciseWithTypes: exerciseWithTypes,
-                      onTap: () {
-                        showModalBottomSheet<void>(
-                          context: context,
-                          isScrollControlled: true,
-                          useSafeArea: true,
-                          builder: (sheetContext) =>
-                              ExerciseFormSheet(exercise: exerciseWithTypes),
-                        );
-                      },
+                      onTap: () =>
+                          context.push("/more/exercises/${exercise.id}"),
                     ),
                   );
                 }, childCount: exercises.length),

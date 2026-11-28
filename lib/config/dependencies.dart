@@ -16,6 +16,7 @@ import "package:workout_tracker/data/services/shared_preference_service.dart";
 import "package:workout_tracker/data/services/sound_service.dart";
 import "package:workout_tracker/data/services/streak_service.dart";
 import "package:workout_tracker/database/database.dart";
+import "package:workout_tracker/ui/exercises/view_models/exercise_detail_view_model.dart";
 import "package:workout_tracker/ui/exercises/view_models/exercise_form_view_model.dart";
 import "package:workout_tracker/ui/exercises/view_models/exercise_list_view_model.dart";
 import "package:workout_tracker/ui/history/view_models/history_view_model.dart";
@@ -91,6 +92,13 @@ Future<void> setupDependencies() async {
   );
   getIt.registerFactory<ExerciseListViewModel>(
     () => ExerciseListViewModel(getIt<ExerciseRepo>()),
+  );
+  getIt.registerFactoryParam<ExerciseDetailViewModel, int, void>(
+    (exerciseId, _) => ExerciseDetailViewModel(
+      getIt<ExerciseRepo>(),
+      getIt<SessionRepo>(),
+      exerciseId,
+    ),
   );
   getIt.registerFactory<ExerciseFormViewModel>(
     () => ExerciseFormViewModel(getIt<ExerciseRepo>()),
