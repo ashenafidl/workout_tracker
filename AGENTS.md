@@ -41,10 +41,10 @@ Verification order: build_runner -> `flutter analyze` -> `flutter test`.
 `lib/main.dart` -> `setupDependencies()` (`lib/config/dependencies.dart`) -> `MaterialApp.router` with `appRouter` (`lib/routing/router.dart`).
 
 - **DI (get_it):** services/repos are lazy singletons, most ViewModels are factories. Deliberate lazy-singleton VMs: `HomeViewModel`, `HistoryViewModel`, `ProgramDetailViewModel`, `ScheduleViewModel`, `BodyWeightViewModel` (their streams survive tab switches). `WorkoutSessionViewModel` uses `registerFactoryParam<..., WorkoutSessionArgs, AppDatabase?>` so tests can inject a DB; `ChallengeViewModel` takes `(WorkoutWithExercises, int programId)`.
-- **Routing:** `StatefulShellRoute.indexedStack` with 5 branches (`/`, `/programs`, `/stats`, `/history`, `/more`). Detail routes set `parentNavigatorKey: _rootNavigatorKey` to cover the bottom nav. `/session` is root-level, reads `WorkoutSessionArgs` from `state.extra` with an unchecked cast; `/session/challenge` nests under it.
+- **Routing:** `StatefulShellRoute.indexedStack` with 4 branches (`/`, `/programs`, `/history`, `/more`). Detail routes set `parentNavigatorKey: _rootNavigatorKey` to cover the bottom nav. `/session` is root-level, reads `WorkoutSessionArgs` from `state.extra` with an unchecked cast; `/session/challenge` nests under it.
 - **UI/state:** `ChangeNotifier` ViewModels in `lib/ui/<feature>/view_models/`; screens are always `widgets/<name>_screen.dart`. Repos return Drift `watch()`/`watchSingle()` streams consumed by `StreamBuilder` - extend a repo stream rather than adding manual refresh.
 - **Input hygiene:** the repo layer trims all user text and stores empty optional strings as `null` (`exercise_repo.dart`, `workout_repo.dart`, `program_repo.dart`).
-- **Features:** program/workout/exercise planning, circuit-based session logging, challenges, stats + body-weight logs, schedule + streak calendar, JSON backup/restore under More.
+- **Features:** program/workout/exercise planning, circuit-based session logging, challenges, stats + body-weight logs (on Home, below today's workout), schedule + streak calendar, JSON backup/restore under More.
 
 ## Database / schema
 

@@ -8,18 +8,19 @@ import "package:workout_tracker/core/widgets/unit_input/unit_input_result.dart";
 import "package:workout_tracker/core/widgets/unit_input/unit_input_sheet.dart";
 import "package:workout_tracker/data/models/body_weight_entry.dart";
 import "package:workout_tracker/data/models/stats.dart";
-import "package:workout_tracker/ui/stats/view_models/body_weight_view_model.dart";
-import "package:workout_tracker/ui/stats/view_models/stats_view_model.dart";
+import "package:workout_tracker/ui/home/view_models/body_weight_view_model.dart";
+import "package:workout_tracker/ui/home/view_models/stats_view_model.dart";
 import "package:workout_tracker/utils/format_time.dart";
 
-class StatsScreen extends StatefulWidget {
+/// Workout totals, body weight and weekday distribution, shown on home.
+class StatsSection extends StatefulWidget {
   const new({super.key});
 
   @override
-  State<StatsScreen> createState() => _StatsScreenState();
+  State<StatsSection> createState() => _StatsSectionState();
 }
 
-class _StatsScreenState extends State<StatsScreen> {
+class _StatsSectionState extends State<StatsSection> {
   late final StatsViewModel _viewModel = getIt<StatsViewModel>();
   late final BodyWeightViewModel _bodyWeightViewModel =
       getIt<BodyWeightViewModel>();
@@ -32,43 +33,43 @@ class _StatsScreenState extends State<StatsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text("Stats")),
-      body: ListenableBuilder(
-        listenable: _viewModel,
-        builder: (context, _) {
-          if (_viewModel.isLoading && _viewModel.stats == null) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          if (_viewModel.errorMessage != null && _viewModel.stats == null) {
-            return _StatsError(
-              message: _viewModel.errorMessage!,
-              onRetry: _viewModel.refresh,
-            );
-          }
-          final stats = _viewModel.stats;
-          if (stats == null) {
-            return const SizedBox.shrink();
-          }
-          return ListView(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-            children: [
-              if (_viewModel.errorMessage != null) ...[
-                _StatsError(
-                  message: _viewModel.errorMessage!,
-                  onRetry: _viewModel.refresh,
-                ),
-                const SizedBox(height: 16),
-              ],
-              _MetricGrid(stats: stats),
-              const SizedBox(height: 16),
-              _BodyWeightSection(viewModel: _bodyWeightViewModel),
-              const SizedBox(height: 16),
-              _WeekdayDistribution(stats: stats),
-            ],
+    return ListenableBuilder(
+      listenable: _viewModel,
+      builder: (context, _) {
+        if (_viewModel.isLoading && _viewModel.stats == null) {
+          return const Padding(
+            padding: EdgeInsets.symmetric(vertical: 24),
+            child: Center(child: CircularProgressIndicator()),
           );
-        },
-      ),
+        }
+        if (_viewModel.errorMessage != null && _viewModel.stats == null) {
+          return _StatsError(
+            message: _viewModel.errorMessage!,
+            onRetry: _viewModel.refresh,
+          );
+        }
+        final stats = _viewModel.stats;
+        if (stats == null) {
+          return const SizedBox.shrink();
+        }
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (_viewModel.errorMessage != null) ...[
+              _StatsError(
+                message: _viewModel.errorMessage!,
+                onRetry: _viewModel.refresh,
+              ),
+              const SizedBox(height: 16),
+            ],
+            _MetricGrid(stats: stats),
+            const SizedBox(height: 16),
+            _BodyWeightSection(viewModel: _bodyWeightViewModel),
+            const SizedBox(height: 16),
+            _WeekdayDistribution(stats: stats),
+          ],
+        );
+      },
     );
   }
 }

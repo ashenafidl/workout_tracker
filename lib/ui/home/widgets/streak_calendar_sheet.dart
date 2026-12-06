@@ -11,6 +11,7 @@ class StreakCalendarSheet extends StatefulWidget {
   const new({
     super.key,
     required this.currentStreak,
+    required this.longestStreak,
     required this.isStreakCountedToday,
     required this.dailyActivityStream,
     required this.scheduleStream,
@@ -18,6 +19,7 @@ class StreakCalendarSheet extends StatefulWidget {
   });
 
   final int currentStreak;
+  final int longestStreak;
   final bool isStreakCountedToday;
   final Stream<List<DailyActivity>> dailyActivityStream;
   final Stream<WorkoutSchedule> scheduleStream;
@@ -107,6 +109,9 @@ class _StreakCalendarSheetState extends State<StreakCalendarSheet> {
     final streakColor = widget.isStreakCountedToday
         ? colorScheme.primary
         : colorScheme.onSurfaceVariant;
+    final isPersonalBest =
+        widget.currentStreak > 0 &&
+        widget.currentStreak >= widget.longestStreak;
 
     return SafeArea(
       top: false,
@@ -139,12 +144,32 @@ class _StreakCalendarSheetState extends State<StreakCalendarSheet> {
                     : colorScheme.onSurfaceVariant,
               ),
             ),
-            Text(
-              "Keep showing up",
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: colorScheme.onSurfaceVariant,
+            const SizedBox(height: 4),
+            if (isPersonalBest)
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 2,
+                ),
+                decoration: BoxDecoration(
+                  color: colorScheme.primaryContainer,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text(
+                  "Personal best",
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: colorScheme.onPrimaryContainer,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              )
+            else
+              Text(
+                "Best: ${widget.longestStreak} days",
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: colorScheme.onSurfaceVariant,
+                ),
               ),
-            ),
             const SizedBox(height: 20),
             StreamBuilder<List<DailyActivity>>(
               stream: widget.dailyActivityStream,

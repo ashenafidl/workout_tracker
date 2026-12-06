@@ -20,7 +20,9 @@ import "package:workout_tracker/ui/exercises/view_models/exercise_detail_view_mo
 import "package:workout_tracker/ui/exercises/view_models/exercise_form_view_model.dart";
 import "package:workout_tracker/ui/exercises/view_models/exercise_list_view_model.dart";
 import "package:workout_tracker/ui/history/view_models/history_view_model.dart";
+import "package:workout_tracker/ui/home/view_models/body_weight_view_model.dart";
 import "package:workout_tracker/ui/home/view_models/home_view_model.dart";
+import "package:workout_tracker/ui/home/view_models/stats_view_model.dart";
 import "package:workout_tracker/ui/more/view_models/more_view_model.dart";
 import "package:workout_tracker/ui/more/view_models/schedule_view_model.dart";
 import "package:workout_tracker/ui/programs/view_models/challenge_view_model.dart";
@@ -28,8 +30,6 @@ import "package:workout_tracker/ui/programs/view_models/program_detail_view_mode
 import "package:workout_tracker/ui/programs/view_models/programs_view_model.dart";
 import "package:workout_tracker/ui/programs/view_models/workout_view_model.dart";
 import "package:workout_tracker/ui/session/view_models/workout_session_view_model.dart";
-import "package:workout_tracker/ui/stats/view_models/body_weight_view_model.dart";
-import "package:workout_tracker/ui/stats/view_models/stats_view_model.dart";
 
 final getIt = GetIt.instance;
 

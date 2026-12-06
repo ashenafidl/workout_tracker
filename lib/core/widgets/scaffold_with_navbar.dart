@@ -45,10 +45,6 @@ class ScaffoldWithNavbar extends StatelessWidget {
             label: "Programs",
           ),
           const BottomNavigationBarItem(
-            icon: PhosphorIcon(PhosphorIconsDuotone.chartBar),
-            label: "Stats",
-          ),
-          const BottomNavigationBarItem(
             icon: PhosphorIcon(PhosphorIconsDuotone.clockCounterClockwise),
             label: "History",
           ),
