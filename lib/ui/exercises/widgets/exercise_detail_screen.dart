@@ -4,8 +4,10 @@ import "package:material_ui/material_ui.dart";
 import "package:phosphor_icons/phosphor_icons.dart";
 import "package:workout_tracker/config/dependencies.dart";
 import "package:workout_tracker/core/widgets/exercise_side_badge.dart";
+import "package:workout_tracker/core/widgets/workout_preview_sheet.dart";
 import "package:workout_tracker/data/models/exercise_activity.dart";
 import "package:workout_tracker/data/models/exercises.dart";
+import "package:workout_tracker/data/models/workout.dart";
 import "package:workout_tracker/ui/exercises/view_models/exercise_detail_view_model.dart";
 import "package:workout_tracker/ui/exercises/widgets/exercise_form_sheet.dart";
 import "package:workout_tracker/utils/format_time.dart";
@@ -40,6 +42,45 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
       isScrollControlled: true,
       useSafeArea: true,
       builder: (sheetContext) => ExerciseFormSheet(exercise: exercise),
+    );
+  }
+
+  Future<void> _previewWorkout(ExerciseUsage usage) async {
+    final workout = await _vm.loadWorkout(usage);
+    if (!mounted) return;
+    if (workout == null) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text("Workout not found")));
+      return;
+    }
+
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (sheetContext) => WorkoutPreviewSheet(
+        workout: workout,
+        programName: usage.programName,
+        dayNumber: usage.dayNumber,
+        // Navigate with the screen's context; the sheet's is gone after pop.
+        onEdit: () => _editWorkout(workout),
+        onOpenProgram: () => context.push("/programs/${usage.programId}"),
+      ),
+    );
+  }
+
+  void _editWorkout(WorkoutWithExercises workoutWithExercises) {
+    final details = workoutWithExercises.workout;
+    context.push(
+      "/programs/workout",
+      extra: WorkoutScreenArgs(
+        programId: details.programId,
+        workoutId: details.id,
+        initialName: details.name,
+        initialSets: details.sets,
+        initialKind: details.kind,
+        initialRestDurationSeconds: details.restDurationSeconds,
+        initialExercises: workoutWithExercises.exercises,
+      ),
     );
   }
 
@@ -118,7 +159,8 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
             children: [
               _DetailsCard(exercise: exercise),
               _SummaryCard(summary: _vm.summary),
-              if (_vm.usages.isNotEmpty) _UsagesCard(usages: _vm.usages),
+              if (_vm.usages.isNotEmpty)
+                _UsagesCard(usages: _vm.usages, onTap: _previewWorkout),
               const _SectionLabel("Activity"),
               if (_vm.activity.isEmpty)
                 Padding(
@@ -297,9 +339,10 @@ class _SummaryStat extends StatelessWidget {
 }
 
 class _UsagesCard extends StatelessWidget {
-  const new({required this.usages});
+  const new({required this.usages, required this.onTap});
 
   final List<ExerciseUsage> usages;
+  final ValueChanged<ExerciseUsage> onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -317,8 +360,10 @@ class _UsagesCard extends StatelessWidget {
                   dense: true,
                   leading: const PhosphorIcon(PhosphorIconsDuotone.barbell),
                   title: Text(usage.workoutName),
-                  subtitle: Text(usage.programName),
-                  onTap: () => context.push("/programs/${usage.programId}"),
+                  subtitle: Text(
+                    "Day ${usage.dayNumber} · ${usage.programName}",
+                  ),
+                  onTap: () => onTap(usage),
                 ),
             ],
           ),

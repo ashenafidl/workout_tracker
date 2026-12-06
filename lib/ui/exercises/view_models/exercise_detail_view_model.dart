@@ -5,9 +5,15 @@ import "package:workout_tracker/data/models/exercise_activity.dart";
 import "package:workout_tracker/data/models/exercises.dart";
 import "package:workout_tracker/data/repositories/exercise_repo.dart";
 import "package:workout_tracker/data/repositories/session_repo.dart";
+import "package:workout_tracker/data/repositories/workout_repo.dart";
 
 class ExerciseDetailViewModel extends ChangeNotifier {
-  new(this._exerciseRepository, this._sessionRepository, this.exerciseId) {
+  new(
+    this._exerciseRepository,
+    this._sessionRepository,
+    this._workoutRepository,
+    this.exerciseId,
+  ) {
     _exerciseSub = _exerciseRepository
         .watchExerciseWithTypes(exerciseId)
         .listen((exercise) {
@@ -33,6 +39,7 @@ class ExerciseDetailViewModel extends ChangeNotifier {
 
   final ExerciseRepo _exerciseRepository;
   final SessionRepo _sessionRepository;
+  final WorkoutRepo _workoutRepository;
   final int exerciseId;
 
   StreamSubscription<ExerciseWithTypes?>? _exerciseSub;
@@ -56,6 +63,17 @@ class ExerciseDetailViewModel extends ChangeNotifier {
 
   ExerciseActivitySummary _summary = ExerciseActivitySummary(const []);
   ExerciseActivitySummary get summary => _summary;
+
+  /// The workout behind [usage] with its exercises, or null if it is gone.
+  Future<WorkoutWithExercises?> loadWorkout(ExerciseUsage usage) async {
+    final workouts = await _workoutRepository
+        .watchWorkoutsForProgram(usage.programId)
+        .first;
+    for (final workout in workouts) {
+      if (workout.workout.id == usage.workoutId) return workout;
+    }
+    return null;
+  }
 
   Future<bool> deleteExercise() async {
     try {

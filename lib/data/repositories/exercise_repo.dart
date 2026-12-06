@@ -67,6 +67,17 @@ class ExerciseRepo {
   /// Workouts whose template includes [exerciseId], ordered by program and
   /// workout position.
   Stream<List<ExerciseUsage>> watchExerciseUsages(int exerciseId) {
+    // Count earlier workouts in the same program so the day number matches
+    // the program detail list even when deletions left position gaps.
+    final earlier = _db.alias(_db.workouts, "earlier");
+    final precedingCount = subqueryExpression<int>(
+      _db.selectOnly(earlier)
+        ..addColumns([earlier.id.count()])
+        ..where(
+          earlier.programId.equalsExp(_db.workouts.programId) &
+              earlier.position.isSmallerThan(_db.workouts.position),
+        ),
+    );
     final query =
         _db.selectOnly(_db.workoutExercises, distinct: true).join([
             innerJoin(
@@ -83,6 +94,7 @@ class ExerciseRepo {
             _db.workouts.name,
             _db.programs.id,
             _db.programs.name,
+            precedingCount,
           ])
           ..where(_db.workoutExercises.exerciseId.equals(exerciseId))
           ..orderBy([
@@ -98,6 +110,7 @@ class ExerciseRepo {
             workoutName: row.read(_db.workouts.name)!,
             programId: row.read(_db.programs.id)!,
             programName: row.read(_db.programs.name)!,
+            dayNumber: row.read(precedingCount)! + 1,
           ),
       ];
     });

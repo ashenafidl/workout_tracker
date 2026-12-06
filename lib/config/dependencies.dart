@@ -97,6 +97,7 @@ Future<void> setupDependencies() async {
     (exerciseId, _) => ExerciseDetailViewModel(
       getIt<ExerciseRepo>(),
       getIt<SessionRepo>(),
+      getIt<WorkoutRepo>(),
       exerciseId,
     ),
   );

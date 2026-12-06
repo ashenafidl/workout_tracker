@@ -19,12 +19,14 @@ class ExerciseUsage {
     required this.workoutName,
     required this.programId,
     required this.programName,
+    required this.dayNumber,
   });
 
   final int workoutId;
   final String workoutName;
   final int programId;
   final String programName;
+  final int dayNumber;
 }
 
 class WorkoutExerciseInput {

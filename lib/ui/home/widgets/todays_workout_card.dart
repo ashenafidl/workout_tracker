@@ -2,11 +2,11 @@ import "package:go_router/go_router.dart";
 import "package:material_ui/material_ui.dart";
 import "package:phosphor_icons/phosphor_icons.dart";
 import "package:workout_tracker/core/widgets/exercise_side_badge.dart";
+import "package:workout_tracker/core/widgets/workout_preview_sheet.dart";
 import "package:workout_tracker/data/models/challenge.dart";
 import "package:workout_tracker/data/models/exercises.dart";
 import "package:workout_tracker/data/models/programs.dart";
 import "package:workout_tracker/data/models/workout.dart";
-import "package:workout_tracker/ui/home/widgets/workout_preview_sheet.dart";
 
 class TodaysWorkoutCard extends StatelessWidget {
   const new({
@@ -206,6 +206,7 @@ class TodaysWorkoutCard extends StatelessWidget {
       builder: (sheetContext) => WorkoutPreviewSheet(
         workout: workout,
         programName: programName,
+        dayNumber: workout.workout.position + 1,
         // Navigate with the card's context; the sheet's is gone after pop.
         onEdit: () => _edit(context),
         onStart: () => _start(context),

@@ -5,23 +5,30 @@ import "package:workout_tracker/data/models/exercises.dart";
 import "package:workout_tracker/data/models/programs.dart";
 import "package:workout_tracker/utils/format_time.dart";
 
-/// Read-only preview of a workout with shortcuts to edit it, start it or open
-/// its program. Each action closes the sheet before running its callback.
+/// Read-only preview of a workout with shortcuts to edit it, open its program
+/// and, when [onStart] is given, start it. Each action closes the sheet before
+/// running its callback.
 class WorkoutPreviewSheet extends StatelessWidget {
   const new({
     super.key,
     required this.workout,
     required this.programName,
+    required this.dayNumber,
     required this.onEdit,
-    required this.onStart,
     required this.onOpenProgram,
+    this.onStart,
   });
 
   final WorkoutWithExercises workout;
   final String programName;
+
+  /// 1-based day label shown in the header.
+  final int dayNumber;
   final VoidCallback onEdit;
-  final VoidCallback onStart;
   final VoidCallback onOpenProgram;
+
+  /// Hides the start button when null.
+  final VoidCallback? onStart;
 
   void _closeThen(BuildContext context, VoidCallback action) {
     Navigator.of(context).pop();
@@ -71,7 +78,7 @@ class WorkoutPreviewSheet extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          "Day ${details.position + 1} · $programName",
+                          "Day $dayNumber · $programName",
                           style: mutedSmall,
                         ),
                         const SizedBox(height: 4),
@@ -150,12 +157,14 @@ class WorkoutPreviewSheet extends StatelessWidget {
                         },
                       ),
               ),
-              const SizedBox(height: 20),
-              FilledButton.icon(
-                onPressed: () => _closeThen(context, onStart),
-                icon: const PhosphorIcon(PhosphorIconsDuotone.play, size: 18),
-                label: Text(isChallenge ? "Open challenge" : "Start workout"),
-              ),
+              if (onStart case final onStart?) ...[
+                const SizedBox(height: 20),
+                FilledButton.icon(
+                  onPressed: () => _closeThen(context, onStart),
+                  icon: const PhosphorIcon(PhosphorIconsDuotone.play, size: 18),
+                  label: Text(isChallenge ? "Open challenge" : "Start workout"),
+                ),
+              ],
             ],
           ),
         ),
