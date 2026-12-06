@@ -10,6 +10,7 @@ import "package:workout_tracker/data/models/programs.dart";
 import "package:workout_tracker/ui/programs/view_models/workout_view_model.dart";
 import "package:workout_tracker/ui/programs/widgets/exercise_picker_sheet.dart";
 import "package:workout_tracker/ui/programs/widgets/exercise_side_sheet.dart";
+import "package:workout_tracker/utils/exercise_label.dart";
 
 class WorkoutScreen extends StatefulWidget {
   const new({
@@ -345,6 +346,7 @@ class _WorkoutScreenState extends State<WorkoutScreen> {
         config: config,
         availableTypes: exerciseWithTypes.supportedTypes,
         initialType: selectedType,
+        sideCount: side?.performedSides.length ?? 1,
       ),
     );
 
@@ -385,11 +387,15 @@ class _ExerciseRow extends StatelessWidget {
       contentPadding: EdgeInsets.zero,
       leading: const PhosphorIcon(PhosphorIconsDuotone.dotsSixVertical),
       title: ExerciseTitleWithSide(name: input.exerciseName, side: input.side),
-      subtitle: Text(
-        input.side == ExerciseSide.both
-            ? "${input.targetLabel} • left then right"
-            : input.targetLabel,
-      ),
+      subtitle: Text(switch (perSideTargetLabel(
+        type: input.type,
+        sides: input.isBilateral ? (input.side?.performedSides.length ?? 1) : 1,
+        targetReps: input.targetReps,
+        targetDurationSeconds: input.targetDurationSeconds,
+      )) {
+        final perSide? => "${input.targetLabel} • $perSide",
+        null => input.targetLabel,
+      }),
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -408,16 +414,18 @@ class _ExerciseRow extends StatelessWidget {
 
   Future<void> _showTargetSheet(BuildContext context) async {
     // Side first, so the target sheet and the row stay in sync afterwards.
+    var side = input.side;
     if (input.isBilateral) {
-      final side = await ExerciseSideSheet.show(
+      final selected = await ExerciseSideSheet.show(
         context,
         exerciseName: input.exerciseName,
         initialSide: input.side ?? ExerciseSide.both,
       );
-      if (side == null || !context.mounted) {
+      if (selected == null || !context.mounted) {
         return;
       }
-      viewModel.updateExerciseSide(index, side);
+      viewModel.updateExerciseSide(index, selected);
+      side = selected;
     }
 
     if (!context.mounted) {
@@ -443,6 +451,7 @@ class _ExerciseRow extends StatelessWidget {
         config: config,
         availableTypes: input.supportedTypes,
         initialType: input.type,
+        sideCount: input.isBilateral ? (side?.performedSides.length ?? 1) : 1,
       ),
     );
 

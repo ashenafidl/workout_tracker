@@ -70,7 +70,7 @@ class SessionBottomPanel extends StatelessWidget {
                   ),
                 ] else ...[
                   Text(
-                    vm.currentExercise.targetLabel,
+                    vm.currentStep.targetLabel,
                     style: theme.textTheme.bodyMedium?.copyWith(
                       color: cs.onSurfaceVariant,
                     ),
@@ -123,7 +123,7 @@ class SessionBottomPanel extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      vm.nextExercise!.targetLabel,
+                      vm.nextStep!.targetLabel,
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: cs.onSurfaceVariant,
                       ),

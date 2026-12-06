@@ -258,10 +258,6 @@ class _ChallengeGrouping {
   /// first parts so no reps/seconds are lost when splitting bilateral targets.
   List<int>? _splitTarget(int? total, int parts) {
     if (total == null) return null;
-    if (parts <= 1) return [total];
-
-    final base = total ~/ parts;
-    final remainder = total % parts;
-    return [for (var i = 0; i < parts; i++) base + (i < remainder ? 1 : 0)];
+    return splitSideTarget(total, parts);
   }
 }

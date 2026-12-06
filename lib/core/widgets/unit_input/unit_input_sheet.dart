@@ -4,6 +4,7 @@ import "package:workout_tracker/core/widgets/unit_input/scroll_wheel.dart";
 import "package:workout_tracker/core/widgets/unit_input/unit_input_config.dart";
 import "package:workout_tracker/core/widgets/unit_input/unit_input_result.dart";
 import "package:workout_tracker/data/models/exercises.dart";
+import "package:workout_tracker/utils/exercise_label.dart";
 import "package:workout_tracker/utils/format_time.dart";
 
 class UnitInputSheet extends StatefulWidget {
@@ -14,6 +15,7 @@ class UnitInputSheet extends StatefulWidget {
     this.subtitle,
     this.availableTypes,
     this.initialType,
+    this.sideCount = 1,
   });
 
   final String title;
@@ -21,6 +23,7 @@ class UnitInputSheet extends StatefulWidget {
   final UnitInputConfig config;
   final List<ExerciseType>? availableTypes;
   final ExerciseType? initialType;
+  final int sideCount;
 
   @override
   State<UnitInputSheet> createState() => _UnitInputSheetState();
@@ -126,6 +129,22 @@ class _UnitInputSheetState extends State<UnitInputSheet> {
       final IntegerInputConfig c => c.label ?? "",
       final DoubleInputConfig c => c.label ?? "",
       DurationInputConfig() => "",
+    };
+  }
+
+  String? _perSideLabel() {
+    return switch (_config) {
+      IntegerInputConfig() => perSideTargetLabel(
+        type: ExerciseType.reps,
+        sides: widget.sideCount,
+        targetReps: _intValue,
+      ),
+      DurationInputConfig() => perSideTargetLabel(
+        type: ExerciseType.duration,
+        sides: widget.sideCount,
+        targetDurationSeconds: _duration.inSeconds,
+      ),
+      DoubleInputConfig() => null,
     };
   }
 
@@ -427,6 +446,15 @@ class _UnitInputSheetState extends State<UnitInputSheet> {
                   ),
                 ],
               ),
+
+            if (_perSideLabel() case final perSide?) ...[
+              const SizedBox(height: 12),
+              Text(
+                perSide,
+                textAlign: .center,
+                style: Theme.of(context).textTheme.bodyMedium,
+              ),
+            ],
 
             const SizedBox(height: 32),
 

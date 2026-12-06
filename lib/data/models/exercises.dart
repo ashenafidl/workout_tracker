@@ -177,3 +177,13 @@ enum ExerciseSide {
     _ => [this],
   };
 }
+
+/// Splits a workout target [total] across [parts] performed sides. The total
+/// is the whole amount for the exercise, so [ExerciseSide.both] halves it; any
+/// remainder goes to the earlier sides (left first).
+List<int> splitSideTarget(int total, int parts) {
+  if (parts <= 1) return [total];
+  final base = total ~/ parts;
+  final remainder = total % parts;
+  return [for (var i = 0; i < parts; i++) base + (i < remainder ? 1 : 0)];
+}

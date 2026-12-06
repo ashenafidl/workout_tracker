@@ -10,6 +10,7 @@ import "package:workout_tracker/data/services/shared_preference_service.dart";
 import "package:workout_tracker/data/services/sound_service.dart";
 import "package:workout_tracker/data/services/streak_service.dart";
 import "package:workout_tracker/database/database.dart";
+import "package:workout_tracker/utils/exercise_label.dart";
 
 enum SessionPhase {
   countdown,
@@ -89,12 +90,33 @@ class WorkoutSessionViewModel extends ChangeNotifier {
   List<SessionStep> _stepsFor(WorkoutExerciseDetail exercise) {
     final side = exercise.side;
     if (!exercise.isBilateral || side == null) {
-      return [SessionStep(exercise: exercise, side: null)];
+      return [
+        SessionStep(
+          exercise: exercise,
+          side: null,
+          targetReps: exercise.targetReps,
+          targetDurationSeconds: exercise.targetDurationSeconds,
+        ),
+      ];
     }
 
+    // The template target is the total for the exercise, split across the
+    // performed sides the same way challenges do.
+    final sides = side.performedSides;
+    final repTargets = exercise.targetReps == null
+        ? null
+        : splitSideTarget(exercise.targetReps!, sides.length);
+    final durationTargets = exercise.targetDurationSeconds == null
+        ? null
+        : splitSideTarget(exercise.targetDurationSeconds!, sides.length);
     return [
-      for (final performedSide in side.performedSides)
-        SessionStep(exercise: exercise, side: performedSide),
+      for (var i = 0; i < sides.length; i++)
+        SessionStep(
+          exercise: exercise,
+          side: sides[i],
+          targetReps: repTargets?[i],
+          targetDurationSeconds: durationTargets?[i],
+        ),
     ];
   }
 
@@ -217,7 +239,7 @@ class WorkoutSessionViewModel extends ChangeNotifier {
 
   void _startDurationTimer() {
     _exerciseTimer?.cancel();
-    _durationTargetSeconds = currentExercise.targetDurationSeconds ?? 0;
+    _durationTargetSeconds = currentStep.targetDurationSeconds ?? 0;
     _durationSecondsRemaining = _durationTargetSeconds;
     if (!isCurrentExerciseDuration || _durationSecondsRemaining == 0) {
       return;
@@ -258,7 +280,8 @@ class WorkoutSessionViewModel extends ChangeNotifier {
     }
 
     final now = DateTime.now();
-    final exercise = currentExercise;
+    final step = currentStep;
+    final exercise = step.exercise;
     _currentExerciseLogId = await database
         .into(database.sessionExerciseLogs)
         .insert(
@@ -268,8 +291,8 @@ class WorkoutSessionViewModel extends ChangeNotifier {
             position: _currentStepIndex,
             exerciseType: Value(exercise.type),
             side: Value(currentSide),
-            targetReps: Value(exercise.targetReps),
-            targetDurationSeconds: Value(exercise.targetDurationSeconds),
+            targetReps: Value(step.targetReps),
+            targetDurationSeconds: Value(step.targetDurationSeconds),
             startedAt: now,
           ),
         );
@@ -356,11 +379,11 @@ class WorkoutSessionViewModel extends ChangeNotifier {
     )..where((log) => log.id.equals(_currentExerciseLogId!))).write(
       SessionExerciseLogsCompanion(
         completedAt: Value(now),
-        actualReps: Value(currentExercise.targetReps),
+        actualReps: Value(currentStep.targetReps),
         actualDurationSeconds: Value(
           isCurrentExerciseDuration
               ? _durationTargetSeconds - _durationSecondsRemaining
-              : currentExercise.targetDurationSeconds,
+              : currentStep.targetDurationSeconds,
         ),
       ),
     );
@@ -553,10 +576,26 @@ class WorkoutSessionViewModel extends ChangeNotifier {
 
 /// One unit of work inside a circuit. A bilateral exercise set to
 /// [ExerciseSide.both] produces two of these — left, then right — so the two
-/// sides are logged and displayed as separate entries.
+/// sides are logged and displayed as separate entries, each with its share
+/// of the exercise's target.
 class SessionStep {
-  const new({required this.exercise, required this.side});
+  const new({
+    required this.exercise,
+    required this.side,
+    required this.targetReps,
+    required this.targetDurationSeconds,
+  });
 
   final WorkoutExerciseDetail exercise;
   final ExerciseSide? side;
+
+  /// This step's target; for a split bilateral exercise, one side's share.
+  final int? targetReps;
+  final int? targetDurationSeconds;
+
+  String get targetLabel => exerciseTargetLabel(
+    type: exercise.type,
+    targetReps: targetReps,
+    targetDurationSeconds: targetDurationSeconds,
+  );
 }

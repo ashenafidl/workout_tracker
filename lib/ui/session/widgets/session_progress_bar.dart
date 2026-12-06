@@ -67,7 +67,7 @@ class _CurrentSetBar extends StatelessWidget {
             child: i == vm.currentStepIndex && vm.isCurrentExerciseDuration
                 ? _DurationExerciseBar(
                     targetDurationSeconds:
-                        vm.currentExercise.targetDurationSeconds ?? 0,
+                        vm.currentStep.targetDurationSeconds ?? 0,
                     remainingSeconds: vm.durationSecondsRemaining,
                     progress: vm.durationProgress,
                   )
