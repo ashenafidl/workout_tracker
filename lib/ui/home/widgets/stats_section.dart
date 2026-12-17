@@ -3,12 +3,14 @@ import "package:intl/intl.dart";
 import "package:material_ui/material_ui.dart";
 import "package:phosphor_icons/phosphor_icons.dart";
 import "package:workout_tracker/config/dependencies.dart";
+import "package:workout_tracker/core/widgets/body_map/muscle_body_map.dart";
 import "package:workout_tracker/core/widgets/unit_input/unit_input_config.dart";
 import "package:workout_tracker/core/widgets/unit_input/unit_input_result.dart";
 import "package:workout_tracker/core/widgets/unit_input/unit_input_sheet.dart";
 import "package:workout_tracker/data/models/body_weight_entry.dart";
 import "package:workout_tracker/data/models/stats.dart";
 import "package:workout_tracker/ui/home/view_models/body_weight_view_model.dart";
+import "package:workout_tracker/ui/home/view_models/muscle_heatmap_view_model.dart";
 import "package:workout_tracker/ui/home/view_models/stats_view_model.dart";
 import "package:workout_tracker/utils/format_time.dart";
 
@@ -24,10 +26,13 @@ class _StatsSectionState extends State<StatsSection> {
   late final StatsViewModel _viewModel = getIt<StatsViewModel>();
   late final BodyWeightViewModel _bodyWeightViewModel =
       getIt<BodyWeightViewModel>();
+  late final MuscleHeatmapViewModel _heatmapViewModel =
+      getIt<MuscleHeatmapViewModel>();
 
   @override
   void dispose() {
     _viewModel.dispose();
+    _heatmapViewModel.dispose();
     super.dispose();
   }
 
@@ -65,6 +70,8 @@ class _StatsSectionState extends State<StatsSection> {
             _MetricGrid(stats: stats),
             const SizedBox(height: 16),
             _BodyWeightSection(viewModel: _bodyWeightViewModel),
+            const SizedBox(height: 16),
+            _MuscleHeatmapSection(viewModel: _heatmapViewModel),
             const SizedBox(height: 16),
             _WeekdayDistribution(stats: stats),
           ],
@@ -186,6 +193,108 @@ class _SectionCard extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+class _MuscleHeatmapSection extends StatelessWidget {
+  const new({required this.viewModel});
+
+  final MuscleHeatmapViewModel viewModel;
+
+  static const _minAlpha = 0.2;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: viewModel,
+      builder: (context, _) {
+        final theme = Theme.of(context);
+        final cs = theme.colorScheme;
+        final maxSets = viewModel.maxSets;
+        Color shade(double sets) => cs.primary.withValues(
+          alpha: _minAlpha + (1 - _minAlpha) * (sets / maxSets),
+        );
+        final ranked = viewModel.ranked;
+        final setsStyle = theme.textTheme.bodyMedium?.copyWith(
+          fontFeatures: const [FontFeature.tabularFigures()],
+        );
+
+        return _SectionCard(
+          title: "Muscles worked",
+          icon: PhosphorIconsDuotone.person,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SegmentedButton<HeatmapPeriod>(
+                segments: [
+                  for (final period in HeatmapPeriod.values)
+                    ButtonSegment(value: period, label: Text(period.label)),
+                ],
+                selected: {viewModel.period},
+                showSelectedIcon: false,
+                onSelectionChanged: (selection) =>
+                    viewModel.period = selection.single,
+              ),
+              const SizedBox(height: 16),
+              MuscleBodyMap(
+                colors: {
+                  for (final MapEntry(key: muscle, value: sets) in ranked)
+                    muscle: shade(sets),
+                },
+              ),
+              const SizedBox(height: 12),
+              if (viewModel.isLoading)
+                const SizedBox.shrink()
+              else if (ranked.isEmpty)
+                Text(
+                  "No sets logged for exercises with target muscles in the "
+                  "last ${viewModel.period.label}.",
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: cs.onSurfaceVariant,
+                  ),
+                )
+              else ...[
+                for (final MapEntry(key: muscle, value: sets) in ranked)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 4),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 10,
+                          height: 10,
+                          decoration: BoxDecoration(
+                            color: shade(sets),
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(child: Text(muscle.label)),
+                        Text(_setsLabel(sets), style: setsStyle),
+                      ],
+                    ),
+                  ),
+                const SizedBox(height: 4),
+                Text(
+                  "Sets: primary muscles count 1, secondary 0.5.",
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: cs.onSurfaceVariant,
+                    fontSize: 10,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  static String _setsLabel(double sets) {
+    final value = sets == sets.roundToDouble()
+        ? sets.toInt().toString()
+        : sets.toStringAsFixed(1);
+    return "$value ${sets == 1 ? "set" : "sets"}";
   }
 }
 

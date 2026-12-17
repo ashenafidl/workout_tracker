@@ -2,6 +2,7 @@ import "package:drift/drift.dart";
 import "package:drift_flutter/drift_flutter.dart";
 import "package:path_provider/path_provider.dart";
 import "package:workout_tracker/data/models/exercises.dart";
+import "package:workout_tracker/data/models/muscles.dart";
 import "package:workout_tracker/data/models/programs.dart";
 import "package:workout_tracker/database/database.steps.dart";
 
@@ -23,6 +24,17 @@ class ExerciseSupportedTypes extends Table {
 
   @override
   Set<Column> get primaryKey => {exerciseId, type};
+}
+
+// Muscles an exercise targets, each as primary or secondary.
+class ExerciseMuscles extends Table {
+  IntColumn get exerciseId =>
+      integer().references(Exercises, #id, onDelete: KeyAction.cascade)();
+  IntColumn get muscle => intEnum<Muscle>()();
+  IntColumn get role => intEnum<MuscleRole>()();
+
+  @override
+  Set<Column> get primaryKey => {exerciseId, muscle};
 }
 
 class Programs extends Table {
@@ -179,6 +191,7 @@ class BodyWeightLogs extends Table {
   tables: [
     Exercises,
     ExerciseSupportedTypes,
+    ExerciseMuscles,
     Programs,
     Workouts,
     WorkoutExercises,
@@ -196,7 +209,7 @@ class AppDatabase extends _$AppDatabase {
   new([QueryExecutor? executor]) : super(executor ?? _openConnection());
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -207,6 +220,9 @@ class AppDatabase extends _$AppDatabase {
     onUpgrade: stepByStep(
       from1To2: (m, schema) async {
         await m.createTable(schema.challengeScreenVisits);
+      },
+      from2To3: (m, schema) async {
+        await m.createTable(schema.exerciseMuscles);
       },
     ),
   );

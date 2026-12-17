@@ -6,6 +6,7 @@ import "package:workout_tracker/database/database.dart";
 import "generated/schema.dart";
 import "generated/schema_v1.dart" as v1;
 import "generated/schema_v2.dart" as v2;
+import "generated/schema_v3.dart" as v3;
 
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
@@ -107,6 +108,54 @@ void main() {
         expect(await newDb.select(newDb.workoutSessions).get(), hasLength(1));
         expect(await newDb.select(newDb.streakStats).get(), hasLength(1));
         expect(await newDb.select(newDb.challengeScreenVisits).get(), isEmpty);
+      },
+    );
+  });
+
+  test("v2 to v3 keeps exercises and adds empty exercise muscles", () async {
+    const timestamp = 1764000000;
+
+    await verifier.testWithDataIntegrity(
+      oldVersion: 2,
+      newVersion: 3,
+      createOld: v2.DatabaseAtV2.new,
+      createNew: v3.DatabaseAtV3.new,
+      openTestedDatabase: AppDatabase.new,
+      createItems: (batch, oldDb) {
+        batch.insertAll(oldDb.exercises, [
+          const v2.ExercisesData(
+            id: 1,
+            name: "Push up",
+            description: "Chest to floor",
+            isBilateral: 0,
+            createdAt: timestamp,
+            updatedAt: timestamp,
+          ),
+        ]);
+        batch.insertAll(oldDb.exerciseSupportedTypes, [
+          const v2.ExerciseSupportedTypesData(exerciseId: 1, type: 0),
+        ]);
+        batch.insertAll(oldDb.streakStats, [
+          const v2.StreakStatsData(id: 1, currentStreak: 0, longestStreak: 0),
+        ]);
+      },
+      validateItems: (newDb) async {
+        expect(await newDb.select(newDb.exercises).get(), [
+          const v3.ExercisesData(
+            id: 1,
+            name: "Push up",
+            description: "Chest to floor",
+            isBilateral: 0,
+            createdAt: timestamp,
+            updatedAt: timestamp,
+          ),
+        ]);
+        expect(
+          await newDb.select(newDb.exerciseSupportedTypes).get(),
+          hasLength(1),
+        );
+        expect(await newDb.select(newDb.exerciseMuscles).get(), isEmpty);
+        expect(await newDb.select(newDb.streakStats).get(), hasLength(1));
       },
     );
   });

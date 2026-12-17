@@ -1,5 +1,6 @@
 import "package:flutter/foundation.dart";
 import "package:workout_tracker/data/models/exercises.dart";
+import "package:workout_tracker/data/models/muscles.dart";
 import "package:workout_tracker/data/repositories/exercise_repo.dart";
 
 class ExerciseFormViewModel extends ChangeNotifier {
@@ -44,6 +45,23 @@ class ExerciseFormViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
+  Map<Muscle, MuscleRole> _muscles = {};
+  Map<Muscle, MuscleRole> get muscles => _muscles;
+
+  /// Cycles [muscle] through none -> primary -> secondary -> none.
+  void cycleMuscle(Muscle muscle) {
+    _muscles = Map.of(_muscles);
+    switch (_muscles[muscle]) {
+      case null:
+        _muscles[muscle] = MuscleRole.primary;
+      case MuscleRole.primary:
+        _muscles[muscle] = MuscleRole.secondary;
+      case MuscleRole.secondary:
+        _muscles.remove(muscle);
+    }
+    notifyListeners();
+  }
+
   bool _isLoading = false;
   bool get isLoading => _isLoading;
 
@@ -57,6 +75,7 @@ class ExerciseFormViewModel extends ChangeNotifier {
     _description = exercise.description ?? "";
     _types = exerciseWithTypes.supportedTypes.toSet();
     _isBilateral = exercise.isBilateral;
+    _muscles = Map.of(exerciseWithTypes.muscles);
     notifyListeners();
   }
 
@@ -93,6 +112,7 @@ class ExerciseFormViewModel extends ChangeNotifier {
           description: trimmedDescription.isEmpty ? null : trimmedDescription,
           types: types.toList(),
           isBilateral: isBilateral,
+          muscles: muscles,
         );
       } else {
         await _exerciseRepository.addExercise(
@@ -100,6 +120,7 @@ class ExerciseFormViewModel extends ChangeNotifier {
           description: trimmedDescription.isEmpty ? null : trimmedDescription,
           types: types.toList(),
           isBilateral: isBilateral,
+          muscles: muscles,
         );
       }
       return true;

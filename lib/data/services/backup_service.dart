@@ -36,7 +36,10 @@ const _databaseTables = {
 /// Tables added after schema 1. Schema 1 backups omit them and restore them
 /// empty.
 const _schemaV2Tables = {"challengeScreenVisits"};
-const _supportedSchemaVersions = {1, 2};
+
+/// Tables added in schema 3. Older backups omit them and restore them empty.
+const _schemaV3Tables = {"exerciseMuscles"};
+const _supportedSchemaVersions = {1, 2, 3};
 const _dateFields = {
   "createdAt",
   "updatedAt",
@@ -70,6 +73,7 @@ class BackupContents {
     required this.preferences,
     required this.exercises,
     required this.exerciseSupportedTypes,
+    required this.exerciseMuscles,
     required this.programs,
     required this.workouts,
     required this.workoutExercises,
@@ -85,6 +89,7 @@ class BackupContents {
   final Map<String, int> preferences;
   final List<Exercise> exercises;
   final List<ExerciseSupportedType> exerciseSupportedTypes;
+  final List<ExerciseMuscle> exerciseMuscles;
   final List<Program> programs;
   final List<Workout> workouts;
   final List<WorkoutExercise> workoutExercises;
@@ -99,6 +104,7 @@ class BackupContents {
   int get recordCount =>
       exercises.length +
       exerciseSupportedTypes.length +
+      exerciseMuscles.length +
       programs.length +
       workouts.length +
       workoutExercises.length +
@@ -179,6 +185,10 @@ class BackupService {
             .toList(),
         "exerciseSupportedTypes":
             (await _database.select(_database.exerciseSupportedTypes).get())
+                .map((row) => row.toJson(serializer: _jsonSerializer))
+                .toList(),
+        "exerciseMuscles":
+            (await _database.select(_database.exerciseMuscles).get())
                 .map((row) => row.toJson(serializer: _jsonSerializer))
                 .toList(),
         "programs": (await _database.select(_database.programs).get())
@@ -273,6 +283,7 @@ class BackupService {
     _requireKeys(rawDatabase, {
       ..._databaseTables,
       if (schemaVersion >= 2) ..._schemaV2Tables,
+      if (schemaVersion >= 3) ..._schemaV3Tables,
     }, "database");
 
     final exercises = _readRows(rawDatabase["exercises"], "exercises", const {
@@ -289,6 +300,13 @@ class BackupService {
       const {"exerciseId", "type"},
       ExerciseSupportedType.fromJson,
     );
+    final exerciseMuscles = schemaVersion >= 3
+        ? _readRows(rawDatabase["exerciseMuscles"], "exerciseMuscles", const {
+            "exerciseId",
+            "muscle",
+            "role",
+          }, ExerciseMuscle.fromJson)
+        : const <ExerciseMuscle>[];
     final programs = _readRows(rawDatabase["programs"], "programs", const {
       "id",
       "name",
@@ -401,6 +419,7 @@ class BackupService {
     _validateRows(
       exercises: exercises,
       exerciseSupportedTypes: exerciseSupportedTypes,
+      exerciseMuscles: exerciseMuscles,
       programs: programs,
       workouts: workouts,
       workoutExercises: workoutExercises,
@@ -416,6 +435,7 @@ class BackupService {
       preferences: Map.unmodifiable(preferences),
       exercises: List.unmodifiable(exercises),
       exerciseSupportedTypes: List.unmodifiable(exerciseSupportedTypes),
+      exerciseMuscles: List.unmodifiable(exerciseMuscles),
       programs: List.unmodifiable(programs),
       workouts: List.unmodifiable(workouts),
       workoutExercises: List.unmodifiable(workoutExercises),
@@ -491,6 +511,7 @@ class BackupService {
   void _validateRows({
     required List<Exercise> exercises,
     required List<ExerciseSupportedType> exerciseSupportedTypes,
+    required List<ExerciseMuscle> exerciseMuscles,
     required List<Program> programs,
     required List<Workout> workouts,
     required List<WorkoutExercise> workoutExercises,
@@ -530,6 +551,11 @@ class BackupService {
       exerciseSupportedTypes.map((row) => row.exerciseId),
       exerciseIds,
       "exerciseSupportedTypes.exerciseId",
+    );
+    _requireReferences(
+      exerciseMuscles.map((row) => row.exerciseId),
+      exerciseIds,
+      "exerciseMuscles.exerciseId",
     );
     _requireReferences(
       workouts.map((row) => row.programId),
@@ -593,6 +619,10 @@ class BackupService {
       ),
       "exerciseSupportedTypes.(exerciseId,type)",
     );
+    _requireUnique(
+      exerciseMuscles.map((row) => "${row.exerciseId}:${row.muscle.index}"),
+      "exerciseMuscles.(exerciseId,muscle)",
+    );
     if (streakStats.length != 1 || streakStats.single.id != 1) {
       throw const BackupException(
         "streakStats must contain exactly the singleton row with id 1.",
@@ -647,6 +677,7 @@ class BackupService {
     await _database.delete(_database.workoutSessions).go();
     await _database.delete(_database.workoutExercises).go();
     await _database.delete(_database.exerciseSupportedTypes).go();
+    await _database.delete(_database.exerciseMuscles).go();
     await _database.delete(_database.workouts).go();
     await _database.delete(_database.programs).go();
     await _database.delete(_database.exercises).go();
@@ -666,6 +697,7 @@ class BackupService {
         _database.exerciseSupportedTypes,
         backup.exerciseSupportedTypes,
       );
+      batch.insertAll(_database.exerciseMuscles, backup.exerciseMuscles);
       batch.insertAll(_database.workouts, backup.workouts);
       batch.insertAll(_database.workoutExercises, backup.workoutExercises);
       batch.insertAll(_database.workoutSessions, backup.workoutSessions);

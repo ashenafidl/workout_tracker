@@ -3,10 +3,12 @@ import "package:intl/intl.dart";
 import "package:material_ui/material_ui.dart";
 import "package:phosphor_icons/phosphor_icons.dart";
 import "package:workout_tracker/config/dependencies.dart";
+import "package:workout_tracker/core/widgets/body_map/muscle_summary.dart";
 import "package:workout_tracker/core/widgets/exercise_side_badge.dart";
 import "package:workout_tracker/core/widgets/workout_preview_sheet.dart";
 import "package:workout_tracker/data/models/exercise_activity.dart";
 import "package:workout_tracker/data/models/exercises.dart";
+import "package:workout_tracker/data/models/muscles.dart";
 import "package:workout_tracker/data/models/workout.dart";
 import "package:workout_tracker/ui/exercises/view_models/exercise_detail_view_model.dart";
 import "package:workout_tracker/ui/exercises/widgets/exercise_form_sheet.dart";
@@ -158,6 +160,10 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
             padding: const EdgeInsets.fromLTRB(12, 8, 12, 24),
             children: [
               _DetailsCard(exercise: exercise),
+              _MusclesCard(
+                muscles: exercise.muscles,
+                onEdit: () => _edit(exercise),
+              ),
               _SummaryCard(summary: _vm.summary),
               if (_vm.usages.isNotEmpty)
                 _UsagesCard(usages: _vm.usages, onTap: _previewWorkout),
@@ -256,6 +262,48 @@ class _DetailsCard extends StatelessWidget {
                 color: theme.colorScheme.onSurfaceVariant,
               ),
             ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _MusclesCard extends StatelessWidget {
+  const new({required this.muscles, required this.onEdit});
+
+  final Map<Muscle, MuscleRole> muscles;
+  final VoidCallback onEdit;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return Card(
+      margin: const EdgeInsets.only(bottom: 8),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text("Target muscles", style: theme.textTheme.titleSmall),
+            const SizedBox(height: 12),
+            if (muscles.isEmpty)
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      "No muscles set.",
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                  TextButton(onPressed: onEdit, child: const Text("Add")),
+                ],
+              )
+            else
+              MuscleSummary(muscles: muscles),
           ],
         ),
       ),

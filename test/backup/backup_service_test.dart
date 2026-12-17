@@ -4,6 +4,7 @@ import "package:drift/drift.dart" hide isNull;
 import "package:drift/native.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:shared_preferences/shared_preferences.dart";
+import "package:workout_tracker/data/models/muscles.dart";
 import "package:workout_tracker/data/services/backup_service.dart";
 import "package:workout_tracker/data/services/shared_preference_service.dart";
 import "package:workout_tracker/database/database.dart";
@@ -142,10 +143,76 @@ void main() {
     );
   });
 
+  test("restores schema 3 backups with exercise muscles", () async {
+    final parsed = backupService.parseBackupBytes(_encode(_schemaV3Backup()));
+    expect(parsed.recordCount, 14);
+
+    await backupService.restoreBackup(parsed);
+    final muscles = await (database.select(
+      database.exerciseMuscles,
+    )..orderBy([(row) => OrderingTerm(expression: row.muscle)])).get();
+    expect(muscles.map((row) => (row.exerciseId, row.muscle, row.role)), [
+      (7, Muscle.chest, MuscleRole.primary),
+      (7, Muscle.triceps, MuscleRole.secondary),
+    ]);
+  });
+
+  test("older backups restore with no exercise muscles", () async {
+    await database
+        .into(database.exercises)
+        .insert(ExercisesCompanion.insert(id: const Value(7), name: "Old"));
+    await database
+        .into(database.exerciseMuscles)
+        .insert(
+          ExerciseMusclesCompanion.insert(
+            exerciseId: 7,
+            muscle: Muscle.chest,
+            role: MuscleRole.primary,
+          ),
+        );
+
+    final parsed = backupService.parseBackupBytes(_encode(_schemaV2Backup()));
+    expect(parsed.exerciseMuscles, isEmpty);
+    await backupService.restoreBackup(parsed);
+    expect(await database.select(database.exerciseMuscles).get(), isEmpty);
+  });
+
+  test("schema 3 backups must include exercise muscles", () {
+    final backup = _schemaV3Backup();
+    (backup["database"]! as Map<String, Object?>).remove("exerciseMuscles");
+
+    expect(
+      () => backupService.parseBackupBytes(_encode(backup)),
+      throwsA(isA<BackupException>()),
+    );
+  });
+
+  test("rejects duplicate or dangling exercise muscles", () {
+    final duplicate = _schemaV3Backup();
+    final duplicateRows =
+        (duplicate["database"]! as Map<String, Object?>)["exerciseMuscles"]!
+            as List<Object?>;
+    duplicateRows.add({"exerciseId": 7, "muscle": 0, "role": 1});
+    expect(
+      () => backupService.parseBackupBytes(_encode(duplicate)),
+      throwsA(isA<BackupException>()),
+    );
+
+    final dangling = _schemaV3Backup();
+    final danglingRows =
+        (dangling["database"]! as Map<String, Object?>)["exerciseMuscles"]!
+            as List<Object?>;
+    danglingRows.add({"exerciseId": 99, "muscle": 1, "role": 0});
+    expect(
+      () => backupService.parseBackupBytes(_encode(dangling)),
+      throwsA(isA<BackupException>()),
+    );
+  });
+
   test("rejects unknown schema versions", () {
     final backup =
         jsonDecode(utf8.decode(_validBackupBytes())) as Map<String, Object?>;
-    backup["databaseSchemaVersion"] = 3;
+    backup["databaseSchemaVersion"] = 4;
 
     expect(
       () => backupService.parseBackupBytes(_encode(backup)),
@@ -184,6 +251,25 @@ Map<String, Object?> _schemaV2Backup() {
   final date = (loggedAt! as Map<String, Object?>)["loggedAt"];
   database["challengeScreenVisits"] = [
     {"id": 3, "sessionId": 15, "openedAt": date, "closedAt": date},
+  ];
+  return backup;
+}
+
+Map<String, Object?> _schemaV3Backup() {
+  final backup = _schemaV2Backup();
+  backup["databaseSchemaVersion"] = 3;
+  final database = backup["database"]! as Map<String, Object?>;
+  database["exerciseMuscles"] = <Object?>[
+    {
+      "exerciseId": 7,
+      "muscle": Muscle.chest.index,
+      "role": MuscleRole.primary.index,
+    },
+    {
+      "exerciseId": 7,
+      "muscle": Muscle.triceps.index,
+      "role": MuscleRole.secondary.index,
+    },
   ];
   return backup;
 }

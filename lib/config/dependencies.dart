@@ -22,6 +22,7 @@ import "package:workout_tracker/ui/exercises/view_models/exercise_list_view_mode
 import "package:workout_tracker/ui/history/view_models/history_view_model.dart";
 import "package:workout_tracker/ui/home/view_models/body_weight_view_model.dart";
 import "package:workout_tracker/ui/home/view_models/home_view_model.dart";
+import "package:workout_tracker/ui/home/view_models/muscle_heatmap_view_model.dart";
 import "package:workout_tracker/ui/home/view_models/stats_view_model.dart";
 import "package:workout_tracker/ui/more/view_models/more_view_model.dart";
 import "package:workout_tracker/ui/more/view_models/schedule_view_model.dart";
@@ -142,6 +143,9 @@ Future<void> setupDependencies() async {
   );
   getIt.registerFactory<StatsViewModel>(
     () => StatsViewModel(getIt<StatsRepo>(), getIt<SessionRepo>()),
+  );
+  getIt.registerFactory<MuscleHeatmapViewModel>(
+    () => MuscleHeatmapViewModel(getIt<ExerciseRepo>()),
   );
   getIt.registerLazySingleton<BodyWeightViewModel>(
     () => BodyWeightViewModel(getIt<BodyWeightRepo>()),

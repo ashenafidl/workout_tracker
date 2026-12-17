@@ -3,6 +3,7 @@ import "package:workout_tracker/config/dependencies.dart";
 import "package:workout_tracker/data/models/exercises.dart";
 import "package:workout_tracker/ui/exercises/view_models/exercise_form_view_model.dart";
 import "package:workout_tracker/ui/exercises/widgets/exercise_type_selection_view.dart";
+import "package:workout_tracker/ui/exercises/widgets/muscle_picker.dart";
 
 class ExerciseFormSheet extends StatefulWidget {
   const new({super.key, this.exercise});
@@ -144,11 +145,17 @@ class _ExerciseFormSheetState extends State<ExerciseFormSheet> {
                           const SizedBox(height: 16),
                           TextFormField(
                             controller: _descriptionController,
-                            maxLines: 3,
+                            maxLines: 6,
                             minLines: 1,
+                            textCapitalization: .sentences,
                             decoration: const InputDecoration(
                               labelText: "Description",
                             ),
+                          ),
+                          const SizedBox(height: 24),
+                          MusclePicker(
+                            muscles: _viewModel.muscles,
+                            onCycle: _viewModel.cycleMuscle,
                           ),
                           const SizedBox(height: 24),
                           SizedBox(

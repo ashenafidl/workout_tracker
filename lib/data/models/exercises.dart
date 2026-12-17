@@ -1,13 +1,21 @@
 import "package:material_ui/material_ui.dart";
 import "package:phosphor_icons/phosphor_icons.dart";
+import "package:workout_tracker/data/models/muscles.dart";
 import "package:workout_tracker/database/database.dart";
 import "package:workout_tracker/utils/exercise_label.dart";
 
 class ExerciseWithTypes {
-  const new({required this.exercise, required this.supportedTypes});
+  const new({
+    required this.exercise,
+    required this.supportedTypes,
+    this.muscles = const {},
+  });
 
   final Exercise exercise;
   final List<ExerciseType> supportedTypes;
+
+  /// Targeted muscles in [Muscle] order.
+  final Map<Muscle, MuscleRole> muscles;
 
   bool get isMultiType => supportedTypes.length > 1;
   ExerciseType get defaultType => supportedTypes.first;
