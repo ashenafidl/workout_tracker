@@ -66,7 +66,7 @@ class _ExercisesScreenState extends State<ExercisesScreen> {
               builder: (sheetContext) => const ExerciseFormSheet(),
             );
           },
-          child: const PhosphorIcon(PhosphorIconsDuotone.plus),
+          child: const PhosphorIcon(PhosphorIconsRegular.plus),
         ),
       ),
     );

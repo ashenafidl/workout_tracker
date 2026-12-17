@@ -235,23 +235,19 @@ class _DetailsCard extends StatelessWidget {
             const SizedBox(height: 12),
             Wrap(
               spacing: 8,
-              runSpacing: 8,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 for (final type in exercise.supportedTypes)
                   Chip(
-                    avatar: PhosphorIcon(type.icon, size: 16),
+                    avatar: PhosphorIcon(type.icon),
                     label: Text(type.name),
-                    visualDensity: VisualDensity.compact,
+                    visualDensity: .compact,
                   ),
                 if (exercise.exercise.isBilateral)
                   const Chip(
-                    avatar: PhosphorIcon(
-                      PhosphorIconsDuotone.arrowsLeftRight,
-                      size: 16,
-                    ),
+                    avatar: PhosphorIcon(PhosphorIconsDuotone.arrowsLeftRight),
                     label: Text("Bilateral"),
-                    visualDensity: VisualDensity.compact,
+                    visualDensity: .compact,
                   ),
               ],
             ),

@@ -14,6 +14,7 @@ dependencies:
   fl_chart: ^1.3.0
   flutter:
     sdk: flutter
+  flutter_3d_controller: ^2.4.0
   flutter_svg: ^2.6.0
   get_it: ^9.2.1
   go_router: ^18.0.1
@@ -36,6 +37,7 @@ flutter:
 
   assets:
     - assets/body_map/
+    - assets/models/
 
   fonts:
     - family: SpaceGrotesk

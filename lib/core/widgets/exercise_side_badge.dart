@@ -30,21 +30,23 @@ class ExerciseSideBadge extends StatelessWidget {
   }
 }
 
-class BilateralMarker extends StatelessWidget {
-  const new({super.key});
+class CustomBadge extends StatelessWidget {
+  const new({super.key, required this.icon});
+
+  final IconData icon;
 
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
       decoration: BoxDecoration(
         color: colorScheme.secondaryContainer,
         borderRadius: .circular(4),
       ),
       child: PhosphorIcon(
-        PhosphorIconsDuotone.arrowsLeftRight,
+        icon,
         size: 12,
         color: colorScheme.onSecondaryContainer,
       ),

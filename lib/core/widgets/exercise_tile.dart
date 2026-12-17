@@ -11,33 +11,33 @@ class ExerciseTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final muscleLabels = exerciseWithTypes.muscles.keys
+        .map((muscle) => muscle.label)
+        .toList();
+
+    final visibleMuscles = muscleLabels.take(3).join(", ");
+    final remainingCount = muscleLabels.length - 3;
+
+    final subtitle = remainingCount > 0
+        ? "$visibleMuscles +$remainingCount"
+        : visibleMuscles;
+
     return ListTile(
       title: Text(exerciseWithTypes.exercise.name),
-      subtitle: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      subtitle: Text(
+        subtitle,
+        style: Theme.of(context).textTheme.bodySmall
+            ?.copyWith(color: Theme.of(context).disabledColor),
+      ),
+      trailing: Wrap(
+        spacing: 4,
         children: [
-          if (exerciseWithTypes.exercise.description != null)
-            Text(
-              exerciseWithTypes.exercise.description!,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-          Wrap(
-            spacing: 6,
-            children: [
-              for (final type in exerciseWithTypes.supportedTypes)
-                PhosphorIcon(
-                  type.icon,
-                  size: 12,
-                  color: Theme.of(context).disabledColor,
-                ),
-            ],
-          ),
+          for (final type in exerciseWithTypes.supportedTypes)
+            CustomBadge(icon: type.icon),
+          if (exerciseWithTypes.exercise.isBilateral)
+            const CustomBadge(icon: PhosphorIconsDuotone.arrowsLeftRight),
         ],
       ),
-      trailing: exerciseWithTypes.exercise.isBilateral
-          ? const BilateralMarker()
-          : null,
       onTap: onTap,
     );
   }

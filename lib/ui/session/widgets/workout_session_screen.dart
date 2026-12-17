@@ -3,6 +3,7 @@ import "package:material_ui/material_ui.dart";
 import "package:phosphor_icons/phosphor_icons.dart";
 import "package:wakelock_plus/wakelock_plus.dart";
 import "package:workout_tracker/config/dependencies.dart";
+import "package:workout_tracker/core/widgets/exercise_animation.dart";
 import "package:workout_tracker/data/models/workout.dart";
 import "package:workout_tracker/database/database.dart";
 import "package:workout_tracker/ui/session/view_models/workout_session_view_model.dart";
@@ -228,7 +229,7 @@ class _WorkoutSessionScreenState extends State<WorkoutSessionScreen> {
     return switch (vm.phase) {
       SessionPhase.countdown ||
       SessionPhase.preparingDuration => CountdownView(value: vm.countdown),
-      SessionPhase.exercising => const SizedBox.expand(),
+      SessionPhase.exercising => const ExerciseAnimation(animationName: "body"),
       SessionPhase.resting => RestView(
         secondsRemaining: vm.restSecondsRemaining,
         nextCircuit: vm.currentCircuit + 1,
