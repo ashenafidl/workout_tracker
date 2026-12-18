@@ -1,3 +1,4 @@
+import "package:workout_tracker/data/models/exercise_camera_angle.dart";
 import "package:workout_tracker/data/models/exercises.dart";
 import "package:workout_tracker/data/models/muscles.dart";
 
@@ -10,6 +11,7 @@ class BuiltInExercise {
     required this.muscles,
     this.animationName,
     this.animationFile,
+    this.initialCamera,
     this.isBilateral = false,
   });
 
@@ -21,6 +23,9 @@ class BuiltInExercise {
 
   /// Asset filename under `assets/models/`, without the directory prefix.
   final String? animationFile;
+
+  /// Camera orbit applied before the animation starts.
+  final ExerciseCameraAngle? initialCamera;
   final bool isBilateral;
 
   String get normalizedName => normalizeExerciseName(name);
@@ -52,7 +57,8 @@ const builtInExercises = <BuiltInExercise>[
         "backward. Maintain an upright posture and avoid shrugging your shoulders.",
     types: [ExerciseType.reps],
     muscles: {.shoulders: .primary, .traps: .secondary},
-    animationName: "ArmCircles",
+    animationName: "Avery_|_anatomical_bodyrig|ArmCircles",
     animationFile: "arm-circles.glb",
+    initialCamera: ExerciseCameraAngle(theta: 40, phi: 72, radius: 100),
   ),
 ];

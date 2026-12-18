@@ -10,6 +10,7 @@ import "package:workout_tracker/core/widgets/slide_pages.dart";
 import "package:workout_tracker/core/widgets/workout_preview_sheet.dart";
 import "package:workout_tracker/data/models/built_in_exercises.dart";
 import "package:workout_tracker/data/models/exercise_activity.dart";
+import "package:workout_tracker/data/models/exercise_camera_angle.dart";
 import "package:workout_tracker/data/models/exercises.dart";
 import "package:workout_tracker/data/models/muscles.dart";
 import "package:workout_tracker/data/models/workout.dart";
@@ -220,15 +221,16 @@ class _ExerciseMediaCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final builtIn = builtInExerciseForName(exercise.exercise.name);
     final animationName = exercise.exercise.animationName;
-    final animationFile = builtInExerciseForName(exercise.exercise.name)
-        ?.animationFile;
+    final animationFile = builtIn?.animationFile;
 
     final pages = <Widget>[
       if (animationName != null && animationFile != null)
         _AnimationPage(
           animationName: animationName,
           animationFile: animationFile,
+          initialCamera: builtIn?.initialCamera,
         ),
       _MusclesPage(muscles: exercise.muscles, onEdit: onEdit),
     ];
@@ -245,10 +247,15 @@ class _ExerciseMediaCard extends StatelessWidget {
 }
 
 class _AnimationPage extends StatelessWidget {
-  const new({required this.animationName, required this.animationFile});
+  const new({
+    required this.animationName,
+    required this.animationFile,
+    this.initialCamera,
+  });
 
   final String animationName;
   final String animationFile;
+  final ExerciseCameraAngle? initialCamera;
 
   @override
   Widget build(BuildContext context) {
@@ -266,6 +273,7 @@ class _AnimationPage extends StatelessWidget {
           child: ExerciseAnimation(
             animationName: animationName,
             animationFile: animationFile,
+            initialCamera: initialCamera,
           ),
         ),
       ],

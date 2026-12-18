@@ -264,10 +264,10 @@ class _ExerciseSlideView extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final description = exercise.exercise.description;
+    final builtIn = builtInExerciseForName(exercise.exercise.name);
     final animationName =
         exercise.exercise.animationName ?? defaultExerciseAnimationName;
-    final animationFile = builtInExerciseForName(exercise.exercise.name)
-        ?.animationFile;
+    final animationFile = builtIn?.animationFile;
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
