@@ -266,18 +266,19 @@ class _ExerciseSlideView extends StatelessWidget {
     final description = exercise.exercise.description;
     final animationName =
         exercise.exercise.animationName ?? defaultExerciseAnimationName;
-    final animationFile =
-        builtInExerciseForName(exercise.exercise.name)?.animationFile ??
-        defaultExerciseAnimationFile;
+    final animationFile = builtInExerciseForName(exercise.exercise.name)
+        ?.animationFile;
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
       child: SlidePages(
         pages: [
-          ExerciseAnimation(
-            animationName: animationName,
-            animationFile: animationFile,
-          ),
+          if (animationFile != null) ...[
+            ExerciseAnimation(
+              animationName: animationName,
+              animationFile: animationFile,
+            ),
+          ],
           SingleChildScrollView(
             padding: const EdgeInsets.all(8),
             child: Column(

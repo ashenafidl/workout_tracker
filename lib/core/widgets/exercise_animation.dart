@@ -1,6 +1,5 @@
 import "package:flutter_3d_controller/flutter_3d_controller.dart";
 import "package:material_ui/material_ui.dart";
-import "package:workout_tracker/data/models/built_in_exercises.dart";
 
 const defaultExerciseAnimationName = "body";
 
@@ -8,7 +7,7 @@ class ExerciseAnimation extends StatefulWidget {
   const new({
     super.key,
     required this.animationName,
-    this.animationFile = defaultExerciseAnimationFile,
+    required this.animationFile,
   });
 
   final String animationName;

@@ -1,8 +1,6 @@
 import "package:workout_tracker/data/models/exercises.dart";
 import "package:workout_tracker/data/models/muscles.dart";
 
-const defaultExerciseAnimationFile = "body.glb";
-
 /// A built-in exercise seeded into the database and kept in sync on open.
 class BuiltInExercise {
   const new({
@@ -11,7 +9,7 @@ class BuiltInExercise {
     required this.types,
     required this.muscles,
     this.animationName,
-    this.animationFile = defaultExerciseAnimationFile,
+    this.animationFile,
     this.isBilateral = false,
   });
 
@@ -22,7 +20,7 @@ class BuiltInExercise {
   final String? animationName;
 
   /// Asset filename under `assets/models/`, without the directory prefix.
-  final String animationFile;
+  final String? animationFile;
   final bool isBilateral;
 
   String get normalizedName => normalizeExerciseName(name);
@@ -45,13 +43,16 @@ BuiltInExercise? builtInExerciseForName(String name) {
 
 const builtInExercises = <BuiltInExercise>[
   BuiltInExercise(
-    name: "Bodyweight Squat",
+    name: "Arm Circles",
     description:
-        "Stand with feet shoulder-width apart, then lower your hips and bend "
-        "your knees before pressing back up.",
-    types: [ExerciseType.reps, ExerciseType.duration],
-    muscles: {.quads: .primary, .glutes: .secondary},
-    animationName: "Armature|Squat",
-    animationFile: "body.glb",
+        "Stand upright with your feet shoulder-width apart and arms extended "
+        "straight out to your sides at shoulder height. Keeping your arms straight, "
+        "move them in small controlled circles forward, gradually increasing the circle size. "
+        "Continue for several repetitions, then reverse the direction and circle "
+        "backward. Maintain an upright posture and avoid shrugging your shoulders.",
+    types: [ExerciseType.reps],
+    muscles: {.shoulders: .primary, .traps: .secondary},
+    animationName: "ArmCircles",
+    animationFile: "arm-circles.glb",
   ),
 ];

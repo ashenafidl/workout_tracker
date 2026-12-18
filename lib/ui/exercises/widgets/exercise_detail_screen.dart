@@ -221,12 +221,11 @@ class _ExerciseMediaCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final animationName = exercise.exercise.animationName;
-    final animationFile =
-        builtInExerciseForName(exercise.exercise.name)?.animationFile ??
-        defaultExerciseAnimationFile;
+    final animationFile = builtInExerciseForName(exercise.exercise.name)
+        ?.animationFile;
 
     final pages = <Widget>[
-      if (animationName != null)
+      if (animationName != null && animationFile != null)
         _AnimationPage(
           animationName: animationName,
           animationFile: animationFile,

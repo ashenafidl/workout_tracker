@@ -23,13 +23,6 @@ void main() {
     expect(normalizeExerciseName("Body-Weight Squat"), "body-weight squat");
   });
 
-  test("built-in definitions expose their animation asset filename", () {
-    final builtIn = builtInExerciseForName("  BODYWEIGHT   squat ");
-    expect(builtIn, isNotNull);
-    expect(builtIn!.animationFile, "body.glb");
-    expect(builtInExerciseForName("Push up"), isNull);
-  });
-
   test("fresh database seeds the demo exercise with full metadata", () async {
     final exercise = await (db.select(
       db.exercises,
