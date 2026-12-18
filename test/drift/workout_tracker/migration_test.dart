@@ -1,12 +1,14 @@
 import "package:drift/drift.dart";
 import "package:drift_dev/api/migrations_native.dart";
 import "package:flutter_test/flutter_test.dart";
+import "package:workout_tracker/data/models/exercises.dart";
 import "package:workout_tracker/database/database.dart";
 
 import "generated/schema.dart";
 import "generated/schema_v1.dart" as v1;
 import "generated/schema_v2.dart" as v2;
 import "generated/schema_v3.dart" as v3;
+import "generated/schema_v4.dart" as v4;
 
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
@@ -158,5 +160,101 @@ void main() {
         expect(await newDb.select(newDb.streakStats).get(), hasLength(1));
       },
     );
+  });
+
+  test("v3 to v4 adds built-in columns and seeds the demo exercise", () async {
+    const timestamp = 1764000000;
+
+    await verifier.testWithDataIntegrity(
+      oldVersion: 3,
+      newVersion: 4,
+      createOld: v3.DatabaseAtV3.new,
+      createNew: v4.DatabaseAtV4.new,
+      openTestedDatabase: AppDatabase.new,
+      createItems: (batch, oldDb) {
+        batch.insertAll(oldDb.exercises, [
+          const v3.ExercisesData(
+            id: 1,
+            name: "Push up",
+            description: "Chest to floor",
+            isBilateral: 0,
+            createdAt: timestamp,
+            updatedAt: timestamp,
+          ),
+        ]);
+        batch.insertAll(oldDb.exerciseSupportedTypes, [
+          const v3.ExerciseSupportedTypesData(exerciseId: 1, type: 0),
+        ]);
+        batch.insertAll(oldDb.exerciseMuscles, [
+          const v3.ExerciseMusclesData(exerciseId: 1, muscle: 0, role: 0),
+        ]);
+        batch.insertAll(oldDb.streakStats, [
+          const v3.StreakStatsData(id: 1, currentStreak: 0, longestStreak: 0),
+        ]);
+      },
+      validateItems: (newDb) async {
+        final exercises = await (newDb.select(
+          newDb.exercises,
+        )..orderBy([(row) => OrderingTerm(expression: row.id)])).get();
+        expect(exercises.map((row) => row.name), [
+          "Push up",
+          "Bodyweight Squat",
+        ]);
+        final pushUp = exercises.first;
+        expect(pushUp.description, "Chest to floor");
+        expect(pushUp.isBuiltIn, 0);
+        final builtIn = exercises.last;
+        expect(builtIn.isBuiltIn, 1);
+        expect(builtIn.animationName, "Armature|Squat");
+        expect(
+          await newDb.select(newDb.exerciseSupportedTypes).get(),
+          hasLength(3),
+        );
+        expect(await newDb.select(newDb.exerciseMuscles).get(), hasLength(3));
+      },
+    );
+  });
+
+  test("v3 to v4 converts a matching user exercise in place", () async {
+    const timestamp = 1764000000;
+    final schema = await verifier.schemaAt(3);
+    final oldDb = v3.DatabaseAtV3(schema.newConnection());
+    await oldDb.batch((batch) {
+      batch.insert(
+        oldDb.exercises,
+        const v3.ExercisesData(
+          id: 42,
+          name: "  bodyweight   SQUAT  ",
+          description: "Old description",
+          isBilateral: 0,
+          createdAt: timestamp,
+          updatedAt: timestamp,
+        ),
+      );
+      batch.insert(
+        oldDb.exerciseSupportedTypes,
+        const v3.ExerciseSupportedTypesData(exerciseId: 42, type: 1),
+      );
+    });
+    await oldDb.close();
+
+    final db = AppDatabase(schema.newConnection());
+    addTearDown(db.close);
+    final exercises = await db.select(db.exercises).get();
+
+    expect(exercises, hasLength(1));
+    final converted = exercises.single;
+    expect(converted.id, 42);
+    expect(converted.name, "Bodyweight Squat");
+    expect(converted.description, isNot("Old description"));
+    expect(converted.isBuiltIn, true);
+    expect(converted.animationName, "Armature|Squat");
+    final types = await (db.select(
+      db.exerciseSupportedTypes,
+    )..orderBy([(row) => OrderingTerm(expression: row.type)])).get();
+    expect(types.map((row) => row.type), [
+      ExerciseType.reps,
+      ExerciseType.duration,
+    ]);
   });
 }

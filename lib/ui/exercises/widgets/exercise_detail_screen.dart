@@ -4,8 +4,11 @@ import "package:material_ui/material_ui.dart";
 import "package:phosphor_icons/phosphor_icons.dart";
 import "package:workout_tracker/config/dependencies.dart";
 import "package:workout_tracker/core/widgets/body_map/muscle_summary.dart";
-import "package:workout_tracker/core/widgets/exercise_side_badge.dart";
+import "package:workout_tracker/core/widgets/custom_badge.dart";
+import "package:workout_tracker/core/widgets/exercise_animation.dart";
+import "package:workout_tracker/core/widgets/slide_pages.dart";
 import "package:workout_tracker/core/widgets/workout_preview_sheet.dart";
+import "package:workout_tracker/data/models/built_in_exercises.dart";
 import "package:workout_tracker/data/models/exercise_activity.dart";
 import "package:workout_tracker/data/models/exercises.dart";
 import "package:workout_tracker/data/models/muscles.dart";
@@ -144,26 +147,28 @@ class _ExerciseDetailScreenState extends State<ExerciseDetailScreen> {
           appBar: AppBar(
             title: Text(exercise.exercise.name),
             actions: [
-              IconButton(
-                tooltip: "Edit exercise",
-                icon: const PhosphorIcon(PhosphorIconsDuotone.pencilSimple),
-                onPressed: () => _edit(exercise),
-              ),
-              IconButton(
-                tooltip: "Delete exercise",
-                icon: const PhosphorIcon(PhosphorIconsDuotone.trash),
-                onPressed: () => _delete(exercise),
-              ),
+              if (!exercise.exercise.isBuiltIn) ...[
+                IconButton(
+                  tooltip: "Edit exercise",
+                  icon: const PhosphorIcon(PhosphorIconsDuotone.pencilSimple),
+                  onPressed: () => _edit(exercise),
+                ),
+                IconButton(
+                  tooltip: "Delete exercise",
+                  icon: const PhosphorIcon(PhosphorIconsDuotone.trash),
+                  onPressed: () => _delete(exercise),
+                ),
+              ],
             ],
           ),
           body: ListView(
             padding: const EdgeInsets.fromLTRB(12, 8, 12, 24),
             children: [
-              _DetailsCard(exercise: exercise),
-              _MusclesCard(
-                muscles: exercise.muscles,
+              _ExerciseMediaCard(
+                exercise: exercise,
                 onEdit: () => _edit(exercise),
               ),
+              _DetailsCard(exercise: exercise),
               _SummaryCard(summary: _vm.summary),
               if (_vm.usages.isNotEmpty)
                 _UsagesCard(usages: _vm.usages, onTap: _previewWorkout),
@@ -207,6 +212,107 @@ class _SectionLabel extends StatelessWidget {
   }
 }
 
+class _ExerciseMediaCard extends StatelessWidget {
+  const new({required this.exercise, required this.onEdit});
+
+  final ExerciseWithTypes exercise;
+  final VoidCallback onEdit;
+
+  @override
+  Widget build(BuildContext context) {
+    final animationName = exercise.exercise.animationName;
+    final animationFile =
+        builtInExerciseForName(exercise.exercise.name)?.animationFile ??
+        defaultExerciseAnimationFile;
+
+    final pages = <Widget>[
+      if (animationName != null)
+        _AnimationPage(
+          animationName: animationName,
+          animationFile: animationFile,
+        ),
+      _MusclesPage(muscles: exercise.muscles, onEdit: onEdit),
+    ];
+
+    return Card(
+      margin: const EdgeInsets.only(bottom: 8),
+      clipBehavior: .antiAlias,
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: 4),
+        child: SlidePages(height: 320, pages: pages),
+      ),
+    );
+  }
+}
+
+class _AnimationPage extends StatelessWidget {
+  const new({required this.animationName, required this.animationFile});
+
+  final String animationName;
+  final String animationFile;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+          child: Text(
+            "Animation",
+            style: Theme.of(context).textTheme.titleSmall,
+          ),
+        ),
+        Expanded(
+          child: ExerciseAnimation(
+            animationName: animationName,
+            animationFile: animationFile,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _MusclesPage extends StatelessWidget {
+  const new({required this.muscles, required this.onEdit});
+
+  final Map<Muscle, MuscleRole> muscles;
+  final VoidCallback onEdit;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text("Target muscles", style: theme.textTheme.titleSmall),
+          const SizedBox(height: 12),
+          if (muscles.isEmpty)
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    "No muscles set.",
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+                TextButton(onPressed: onEdit, child: const Text("Add")),
+              ],
+            )
+          else
+            MuscleSummary(muscles: muscles),
+        ],
+      ),
+    );
+  }
+}
+
 class _DetailsCard extends StatelessWidget {
   const new({required this.exercise});
 
@@ -234,20 +340,18 @@ class _DetailsCard extends StatelessWidget {
             ),
             const SizedBox(height: 12),
             Wrap(
-              spacing: 8,
+              spacing: 6,
+              runSpacing: 6,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
+                if (exercise.exercise.isBuiltIn)
+                  const CustomBadge(label: "Built-in", tone: .tertiary),
                 for (final type in exercise.supportedTypes)
-                  Chip(
-                    avatar: PhosphorIcon(type.icon),
-                    label: Text(type.name),
-                    visualDensity: .compact,
-                  ),
+                  CustomBadge(label: type.name, icon: type.icon),
                 if (exercise.exercise.isBilateral)
-                  const Chip(
-                    avatar: PhosphorIcon(PhosphorIconsDuotone.arrowsLeftRight),
-                    label: Text("Bilateral"),
-                    visualDensity: .compact,
+                  const CustomBadge(
+                    label: "Bilateral",
+                    icon: PhosphorIconsDuotone.arrowsLeftRight,
                   ),
               ],
             ),
@@ -258,48 +362,6 @@ class _DetailsCard extends StatelessWidget {
                 color: theme.colorScheme.onSurfaceVariant,
               ),
             ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _MusclesCard extends StatelessWidget {
-  const new({required this.muscles, required this.onEdit});
-
-  final Map<Muscle, MuscleRole> muscles;
-  final VoidCallback onEdit;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
-    return Card(
-      margin: const EdgeInsets.only(bottom: 8),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text("Target muscles", style: theme.textTheme.titleSmall),
-            const SizedBox(height: 12),
-            if (muscles.isEmpty)
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      "No muscles set.",
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ),
-                  TextButton(onPressed: onEdit, child: const Text("Add")),
-                ],
-              )
-            else
-              MuscleSummary(muscles: muscles),
           ],
         ),
       ),
@@ -515,7 +577,7 @@ class _SetChip extends StatelessWidget {
             const SizedBox(width: 6),
           ],
           Text(_value, style: theme.textTheme.labelMedium),
-          if (side != null) ExerciseSideBadge(side: side),
+          if (side != null) CustomBadge(label: side.shortLabel),
         ],
       ),
     );

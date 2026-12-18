@@ -1,6 +1,7 @@
 import "package:drift/drift.dart";
 import "package:drift_flutter/drift_flutter.dart";
 import "package:path_provider/path_provider.dart";
+import "package:workout_tracker/data/models/built_in_exercises.dart";
 import "package:workout_tracker/data/models/exercises.dart";
 import "package:workout_tracker/data/models/muscles.dart";
 import "package:workout_tracker/data/models/programs.dart";
@@ -13,6 +14,8 @@ class Exercises extends Table {
   TextColumn get name => text().withLength(min: 1, max: 100)();
   TextColumn get description => text().nullable()();
   BoolColumn get isBilateral => boolean().withDefault(const Constant(false))();
+  BoolColumn get isBuiltIn => boolean().withDefault(const Constant(false))();
+  TextColumn get animationName => text().nullable()();
   DateTimeColumn get createdAt => dateTime().clientDefault(DateTime.now)();
   DateTimeColumn get updatedAt => dateTime().clientDefault(DateTime.now)();
 }
@@ -209,7 +212,7 @@ class AppDatabase extends _$AppDatabase {
   new([QueryExecutor? executor]) : super(executor ?? _openConnection());
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -224,8 +227,93 @@ class AppDatabase extends _$AppDatabase {
       from2To3: (m, schema) async {
         await m.createTable(schema.exerciseMuscles);
       },
+      from3To4: (m, schema) async {
+        await m.addColumn(exercises, exercises.isBuiltIn);
+        await m.addColumn(exercises, exercises.animationName);
+      },
     ),
+    beforeOpen: (details) async {
+      // Migration tests open intermediate schema versions; the built-in
+      // columns only exist from v4 onward.
+      if (details.versionNow >= 4) {
+        await syncBuiltInExercises();
+      }
+    },
   );
+
+  /// Seeds built-in exercises and reapplies their definitions to any existing
+  /// row whose name matches after normalization. The row id is preserved so
+  /// workout templates and history keep pointing at the same exercise.
+  Future<void> syncBuiltInExercises() async {
+    await transaction(() async {
+      final rows = await select(exercises).get();
+      final byName = <String, List<Exercise>>{};
+      for (final row in rows) {
+        final normalized = normalizeExerciseName(row.name);
+        (byName[normalized] ??= []).add(row);
+      }
+
+      for (final builtIn in builtInExercises) {
+        final candidates = byName[builtIn.normalizedName] ?? const [];
+        Exercise? match;
+        for (final candidate in candidates) {
+          if (candidate.isBuiltIn) {
+            match = candidate;
+            break;
+          }
+        }
+        match ??= candidates.isEmpty ? null : candidates.first;
+
+        final id = match?.id ?? await _insertBuiltInExercise(builtIn);
+        await _applyBuiltInDefinition(id, builtIn);
+      }
+    });
+  }
+
+  Future<int> _insertBuiltInExercise(BuiltInExercise builtIn) {
+    return into(exercises).insert(
+      ExercisesCompanion.insert(
+        name: builtIn.name,
+        description: Value(builtIn.description),
+        isBilateral: Value(builtIn.isBilateral),
+        isBuiltIn: const Value(true),
+        animationName: Value(builtIn.animationName),
+      ),
+    );
+  }
+
+  Future<void> _applyBuiltInDefinition(int id, BuiltInExercise builtIn) async {
+    await (update(exercises)..where((row) => row.id.equals(id))).write(
+      ExercisesCompanion(
+        name: Value(builtIn.name),
+        description: Value(builtIn.description),
+        isBilateral: Value(builtIn.isBilateral),
+        isBuiltIn: const Value(true),
+        animationName: Value(builtIn.animationName),
+        updatedAt: Value(DateTime.now()),
+      ),
+    );
+    await (delete(
+      exerciseSupportedTypes,
+    )..where((row) => row.exerciseId.equals(id))).go();
+    for (final type in builtIn.types) {
+      await into(exerciseSupportedTypes).insert(
+        ExerciseSupportedTypesCompanion.insert(exerciseId: id, type: type),
+      );
+    }
+    await (delete(
+      exerciseMuscles,
+    )..where((row) => row.exerciseId.equals(id))).go();
+    for (final entry in builtIn.muscles.entries) {
+      await into(exerciseMuscles).insert(
+        ExerciseMusclesCompanion.insert(
+          exerciseId: id,
+          muscle: entry.key,
+          role: entry.value,
+        ),
+      );
+    }
+  }
 
   Future<void> _seedStreakStats() {
     return into(streakStats)

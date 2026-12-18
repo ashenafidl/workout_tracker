@@ -86,7 +86,11 @@ void main() {
       throwsA(isA<BackupException>()),
     );
     expect(
-      (await database.select(database.exercises).getSingle()).name,
+      (await (database.select(
+            database.exercises,
+          )..where((row) => row.name.equals("Existing exercise"))).get())
+          .single
+          .name,
       "Existing exercise",
     );
     expect(sharedPreferences.getInt("rest_duration_seconds"), 45);
@@ -111,7 +115,11 @@ void main() {
     );
 
     expect(
-      (await database.select(database.exercises).getSingle()).name,
+      (await (database.select(
+            database.exercises,
+          )..where((row) => row.name.equals("Existing exercise"))).get())
+          .single
+          .name,
       "Existing exercise",
     );
     expect(sharedPreferences.getInt("rest_duration_seconds"), 45);
@@ -155,6 +163,23 @@ void main() {
       (7, Muscle.chest, MuscleRole.primary),
       (7, Muscle.triceps, MuscleRole.secondary),
     ]);
+  });
+
+  test("restores schema 4 backups with built-in exercise metadata", () async {
+    final parsed = backupService.parseBackupBytes(_encode(_schemaV4Backup()));
+    expect(parsed.exercises.single.isBuiltIn, true);
+    expect(parsed.exercises.single.animationName, "Armature|Squat");
+
+    await backupService.restoreBackup(parsed);
+    final exercise = await database.select(database.exercises).getSingle();
+    expect(exercise.isBuiltIn, true);
+    expect(exercise.animationName, "Armature|Squat");
+  });
+
+  test("older backups default built-in metadata", () {
+    final parsed = backupService.parseBackupBytes(_validBackupBytes());
+    expect(parsed.exercises.single.isBuiltIn, false);
+    expect(parsed.exercises.single.animationName, isNull);
   });
 
   test("older backups restore with no exercise muscles", () async {
@@ -212,7 +237,7 @@ void main() {
   test("rejects unknown schema versions", () {
     final backup =
         jsonDecode(utf8.decode(_validBackupBytes())) as Map<String, Object?>;
-    backup["databaseSchemaVersion"] = 4;
+    backup["databaseSchemaVersion"] = 5;
 
     expect(
       () => backupService.parseBackupBytes(_encode(backup)),
@@ -271,6 +296,17 @@ Map<String, Object?> _schemaV3Backup() {
       "role": MuscleRole.secondary.index,
     },
   ];
+  return backup;
+}
+
+Map<String, Object?> _schemaV4Backup() {
+  final backup = _schemaV3Backup();
+  backup["databaseSchemaVersion"] = 4;
+  final database = backup["database"]! as Map<String, Object?>;
+  final exercise =
+      (database["exercises"]! as List<Object?>).single as Map<String, Object?>;
+  exercise["isBuiltIn"] = true;
+  exercise["animationName"] = "Armature|Squat";
   return backup;
 }
 

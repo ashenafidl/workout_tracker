@@ -97,6 +97,7 @@ class WorkoutExerciseDetail {
     required this.type,
     required this.supportedTypes,
     required this.position,
+    this.muscles = const {},
     this.isBilateral = false,
     this.side,
     this.targetReps,
@@ -107,6 +108,9 @@ class WorkoutExerciseDetail {
   final ExerciseType type;
   final List<ExerciseType> supportedTypes;
   final int position;
+
+  /// Targeted muscles in [Muscle] order.
+  final Map<Muscle, MuscleRole> muscles;
   final bool isBilateral;
   final ExerciseSide? side;
   final int? targetReps;

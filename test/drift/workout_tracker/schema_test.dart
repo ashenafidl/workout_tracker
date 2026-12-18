@@ -9,20 +9,20 @@ import "generated/schema.dart";
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
 
-  test("schemaVersion is 3", () {
+  test("schemaVersion is 4", () {
     final db = AppDatabase(NativeDatabase.memory());
     addTearDown(db.close);
-    expect(db.schemaVersion, 3);
+    expect(db.schemaVersion, 4);
   });
 
-  test("fresh install creates the database at schema version 3", () async {
+  test("fresh install creates the database at schema version 4", () async {
     final db = AppDatabase(NativeDatabase.memory());
     addTearDown(db.close);
 
     final userVersion = await db
         .customSelect("PRAGMA user_version")
         .getSingle();
-    expect(userVersion.read<int>("user_version"), 3);
+    expect(userVersion.read<int>("user_version"), 4);
 
     // Tables match the Drift definitions in database.dart.
     await db.validateDatabaseSchema();
@@ -31,16 +31,24 @@ void main() {
     final stats = await db.select(db.streakStats).getSingle();
     expect(stats.id, 1);
     expect(stats.currentStreak, 0);
+
+    // beforeOpen seeds the built-in exercise catalog.
+    final builtIn = await (db.select(
+      db.exercises,
+    )..where((row) => row.isBuiltIn.equals(true))).get();
+    expect(builtIn, hasLength(1));
+    expect(builtIn.single.name, "Bodyweight Squat");
+    expect(builtIn.single.animationName, "Armature|Squat");
   });
 
-  test("fresh install matches the v3 schema snapshot", () async {
+  test("fresh install matches the v4 schema snapshot", () async {
     final verifier = SchemaVerifier(GeneratedHelper());
-    final schema = await verifier.schemaAt(3);
+    final schema = await verifier.schemaAt(4);
     final db = AppDatabase(schema.newConnection());
     addTearDown(db.close);
 
-    // Opens a v3 snapshot database at v3 (no migration) and compares it
+    // Opens a v4 snapshot database at v4 (no migration) and compares it
     // with the schema the app would create.
-    await verifier.migrateAndValidate(db, 3);
+    await verifier.migrateAndValidate(db, 4);
   });
 }

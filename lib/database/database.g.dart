@@ -61,6 +61,32 @@ class $ExercisesTable extends Exercises
     ),
     defaultValue: const Constant(false),
   );
+  static const VerificationMeta _isBuiltInMeta = const VerificationMeta(
+    'isBuiltIn',
+  );
+  @override
+  late final GeneratedColumn<bool> isBuiltIn = GeneratedColumn<bool>(
+    'is_built_in',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_built_in" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _animationNameMeta = const VerificationMeta(
+    'animationName',
+  );
+  @override
+  late final GeneratedColumn<String> animationName = GeneratedColumn<String>(
+    'animation_name',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -91,6 +117,8 @@ class $ExercisesTable extends Exercises
     name,
     description,
     isBilateral,
+    isBuiltIn,
+    animationName,
     createdAt,
     updatedAt,
   ];
@@ -135,6 +163,21 @@ class $ExercisesTable extends Exercises
         ),
       );
     }
+    if (data.containsKey('is_built_in')) {
+      context.handle(
+        _isBuiltInMeta,
+        isBuiltIn.isAcceptableOrUnknown(data['is_built_in']!, _isBuiltInMeta),
+      );
+    }
+    if (data.containsKey('animation_name')) {
+      context.handle(
+        _animationNameMeta,
+        animationName.isAcceptableOrUnknown(
+          data['animation_name']!,
+          _animationNameMeta,
+        ),
+      );
+    }
     if (data.containsKey('created_at')) {
       context.handle(
         _createdAtMeta,
@@ -172,6 +215,14 @@ class $ExercisesTable extends Exercises
         DriftSqlType.bool,
         data['${effectivePrefix}is_bilateral'],
       )!,
+      isBuiltIn: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_built_in'],
+      )!,
+      animationName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}animation_name'],
+      ),
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
@@ -194,6 +245,8 @@ class Exercise extends DataClass implements Insertable<Exercise> {
   final String name;
   final String? description;
   final bool isBilateral;
+  final bool isBuiltIn;
+  final String? animationName;
   final DateTime createdAt;
   final DateTime updatedAt;
   const Exercise({
@@ -201,6 +254,8 @@ class Exercise extends DataClass implements Insertable<Exercise> {
     required this.name,
     this.description,
     required this.isBilateral,
+    required this.isBuiltIn,
+    this.animationName,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -213,6 +268,10 @@ class Exercise extends DataClass implements Insertable<Exercise> {
       map['description'] = Variable<String>(description);
     }
     map['is_bilateral'] = Variable<bool>(isBilateral);
+    map['is_built_in'] = Variable<bool>(isBuiltIn);
+    if (!nullToAbsent || animationName != null) {
+      map['animation_name'] = Variable<String>(animationName);
+    }
     map['created_at'] = Variable<DateTime>(createdAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
     return map;
@@ -226,6 +285,10 @@ class Exercise extends DataClass implements Insertable<Exercise> {
           ? const Value.absent()
           : Value(description),
       isBilateral: Value(isBilateral),
+      isBuiltIn: Value(isBuiltIn),
+      animationName: animationName == null && nullToAbsent
+          ? const Value.absent()
+          : Value(animationName),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
     );
@@ -241,6 +304,8 @@ class Exercise extends DataClass implements Insertable<Exercise> {
       name: serializer.fromJson<String>(json['name']),
       description: serializer.fromJson<String?>(json['description']),
       isBilateral: serializer.fromJson<bool>(json['isBilateral']),
+      isBuiltIn: serializer.fromJson<bool>(json['isBuiltIn']),
+      animationName: serializer.fromJson<String?>(json['animationName']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
     );
@@ -253,6 +318,8 @@ class Exercise extends DataClass implements Insertable<Exercise> {
       'name': serializer.toJson<String>(name),
       'description': serializer.toJson<String?>(description),
       'isBilateral': serializer.toJson<bool>(isBilateral),
+      'isBuiltIn': serializer.toJson<bool>(isBuiltIn),
+      'animationName': serializer.toJson<String?>(animationName),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
     };
@@ -263,6 +330,8 @@ class Exercise extends DataClass implements Insertable<Exercise> {
     String? name,
     Value<String?> description = const Value.absent(),
     bool? isBilateral,
+    bool? isBuiltIn,
+    Value<String?> animationName = const Value.absent(),
     DateTime? createdAt,
     DateTime? updatedAt,
   }) => Exercise(
@@ -270,6 +339,10 @@ class Exercise extends DataClass implements Insertable<Exercise> {
     name: name ?? this.name,
     description: description.present ? description.value : this.description,
     isBilateral: isBilateral ?? this.isBilateral,
+    isBuiltIn: isBuiltIn ?? this.isBuiltIn,
+    animationName: animationName.present
+        ? animationName.value
+        : this.animationName,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
   );
@@ -283,6 +356,10 @@ class Exercise extends DataClass implements Insertable<Exercise> {
       isBilateral: data.isBilateral.present
           ? data.isBilateral.value
           : this.isBilateral,
+      isBuiltIn: data.isBuiltIn.present ? data.isBuiltIn.value : this.isBuiltIn,
+      animationName: data.animationName.present
+          ? data.animationName.value
+          : this.animationName,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
@@ -295,6 +372,8 @@ class Exercise extends DataClass implements Insertable<Exercise> {
           ..write('name: $name, ')
           ..write('description: $description, ')
           ..write('isBilateral: $isBilateral, ')
+          ..write('isBuiltIn: $isBuiltIn, ')
+          ..write('animationName: $animationName, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt')
           ..write(')'))
@@ -302,8 +381,16 @@ class Exercise extends DataClass implements Insertable<Exercise> {
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, name, description, isBilateral, createdAt, updatedAt);
+  int get hashCode => Object.hash(
+    id,
+    name,
+    description,
+    isBilateral,
+    isBuiltIn,
+    animationName,
+    createdAt,
+    updatedAt,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -312,6 +399,8 @@ class Exercise extends DataClass implements Insertable<Exercise> {
           other.name == this.name &&
           other.description == this.description &&
           other.isBilateral == this.isBilateral &&
+          other.isBuiltIn == this.isBuiltIn &&
+          other.animationName == this.animationName &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt);
 }
@@ -321,6 +410,8 @@ class ExercisesCompanion extends UpdateCompanion<Exercise> {
   final Value<String> name;
   final Value<String?> description;
   final Value<bool> isBilateral;
+  final Value<bool> isBuiltIn;
+  final Value<String?> animationName;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
   const ExercisesCompanion({
@@ -328,6 +419,8 @@ class ExercisesCompanion extends UpdateCompanion<Exercise> {
     this.name = const Value.absent(),
     this.description = const Value.absent(),
     this.isBilateral = const Value.absent(),
+    this.isBuiltIn = const Value.absent(),
+    this.animationName = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
   });
@@ -336,6 +429,8 @@ class ExercisesCompanion extends UpdateCompanion<Exercise> {
     required String name,
     this.description = const Value.absent(),
     this.isBilateral = const Value.absent(),
+    this.isBuiltIn = const Value.absent(),
+    this.animationName = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
   }) : name = Value(name);
@@ -344,6 +439,8 @@ class ExercisesCompanion extends UpdateCompanion<Exercise> {
     Expression<String>? name,
     Expression<String>? description,
     Expression<bool>? isBilateral,
+    Expression<bool>? isBuiltIn,
+    Expression<String>? animationName,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
   }) {
@@ -352,6 +449,8 @@ class ExercisesCompanion extends UpdateCompanion<Exercise> {
       if (name != null) 'name': name,
       if (description != null) 'description': description,
       if (isBilateral != null) 'is_bilateral': isBilateral,
+      if (isBuiltIn != null) 'is_built_in': isBuiltIn,
+      if (animationName != null) 'animation_name': animationName,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
     });
@@ -362,6 +461,8 @@ class ExercisesCompanion extends UpdateCompanion<Exercise> {
     Value<String>? name,
     Value<String?>? description,
     Value<bool>? isBilateral,
+    Value<bool>? isBuiltIn,
+    Value<String?>? animationName,
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
   }) {
@@ -370,6 +471,8 @@ class ExercisesCompanion extends UpdateCompanion<Exercise> {
       name: name ?? this.name,
       description: description ?? this.description,
       isBilateral: isBilateral ?? this.isBilateral,
+      isBuiltIn: isBuiltIn ?? this.isBuiltIn,
+      animationName: animationName ?? this.animationName,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );
@@ -390,6 +493,12 @@ class ExercisesCompanion extends UpdateCompanion<Exercise> {
     if (isBilateral.present) {
       map['is_bilateral'] = Variable<bool>(isBilateral.value);
     }
+    if (isBuiltIn.present) {
+      map['is_built_in'] = Variable<bool>(isBuiltIn.value);
+    }
+    if (animationName.present) {
+      map['animation_name'] = Variable<String>(animationName.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
@@ -406,6 +515,8 @@ class ExercisesCompanion extends UpdateCompanion<Exercise> {
           ..write('name: $name, ')
           ..write('description: $description, ')
           ..write('isBilateral: $isBilateral, ')
+          ..write('isBuiltIn: $isBuiltIn, ')
+          ..write('animationName: $animationName, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt')
           ..write(')'))
@@ -5761,6 +5872,8 @@ typedef $$ExercisesTableCreateCompanionBuilder = ExercisesCompanion Function({
   required String name,
   Value<String?> description,
   Value<bool> isBilateral,
+  Value<bool> isBuiltIn,
+  Value<String?> animationName,
   Value<DateTime> createdAt,
   Value<DateTime> updatedAt,
 });
@@ -5769,6 +5882,8 @@ typedef $$ExercisesTableUpdateCompanionBuilder = ExercisesCompanion Function({
   Value<String> name,
   Value<String?> description,
   Value<bool> isBilateral,
+  Value<bool> isBuiltIn,
+  Value<String?> animationName,
   Value<DateTime> createdAt,
   Value<DateTime> updatedAt,
 });
@@ -5911,6 +6026,16 @@ class $$ExercisesTableFilterComposer
 
   ColumnFilters<bool> get isBilateral => $composableBuilder(
     column: $table.isBilateral,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isBuiltIn => $composableBuilder(
+    column: $table.isBuiltIn,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get animationName => $composableBuilder(
+    column: $table.animationName,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -6080,6 +6205,16 @@ class $$ExercisesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get isBuiltIn => $composableBuilder(
+    column: $table.isBuiltIn,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get animationName => $composableBuilder(
+    column: $table.animationName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
@@ -6113,6 +6248,14 @@ class $$ExercisesTableAnnotationComposer
 
   GeneratedColumn<bool> get isBilateral => $composableBuilder(
     column: $table.isBilateral,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get isBuiltIn =>
+      $composableBuilder(column: $table.isBuiltIn, builder: (column) => column);
+
+  GeneratedColumn<String> get animationName => $composableBuilder(
+    column: $table.animationName,
     builder: (column) => column,
   );
 
@@ -6288,6 +6431,8 @@ class $$ExercisesTableTableManager
                 Value<String> name = const Value.absent(),
                 Value<String?> description = const Value.absent(),
                 Value<bool> isBilateral = const Value.absent(),
+                Value<bool> isBuiltIn = const Value.absent(),
+                Value<String?> animationName = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
               }) => ExercisesCompanion(
@@ -6295,6 +6440,8 @@ class $$ExercisesTableTableManager
                 name: name,
                 description: description,
                 isBilateral: isBilateral,
+                isBuiltIn: isBuiltIn,
+                animationName: animationName,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
               ),
@@ -6304,6 +6451,8 @@ class $$ExercisesTableTableManager
                 required String name,
                 Value<String?> description = const Value.absent(),
                 Value<bool> isBilateral = const Value.absent(),
+                Value<bool> isBuiltIn = const Value.absent(),
+                Value<String?> animationName = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
               }) => ExercisesCompanion.insert(
@@ -6311,6 +6460,8 @@ class $$ExercisesTableTableManager
                 name: name,
                 description: description,
                 isBilateral: isBilateral,
+                isBuiltIn: isBuiltIn,
+                animationName: animationName,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
               ),

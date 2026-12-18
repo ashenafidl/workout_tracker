@@ -1,5 +1,6 @@
 import "package:drift/drift.dart";
 import "package:workout_tracker/data/models/exercises.dart";
+import "package:workout_tracker/data/models/muscles.dart";
 import "package:workout_tracker/data/models/programs.dart";
 import "package:workout_tracker/database/database.dart";
 
@@ -54,12 +55,19 @@ class WorkoutRepo {
                 _db.workoutExercises.exerciseId,
               ),
             ),
+            leftOuterJoin(
+              _db.exerciseMuscles,
+              _db.exerciseMuscles.exerciseId.equalsExp(
+                _db.workoutExercises.exerciseId,
+              ),
+            ),
           ])
           ..where(_db.workouts.programId.equals(programId))
           ..orderBy([
             OrderingTerm(expression: _db.workouts.position),
             OrderingTerm(expression: _db.workoutExercises.position),
             OrderingTerm(expression: _db.exerciseSupportedTypes.type),
+            OrderingTerm(expression: _db.exerciseMuscles.muscle),
           ]);
 
     return query.watch().map((rows) {
@@ -84,6 +92,10 @@ class WorkoutRepo {
           final supportedType = row.readTableOrNull(_db.exerciseSupportedTypes);
           if (supportedType != null) {
             exerciseGrouping.supportedTypes.add(supportedType.type);
+          }
+          final muscle = row.readTableOrNull(_db.exerciseMuscles);
+          if (muscle != null) {
+            exerciseGrouping.muscles[muscle.muscle] = muscle.role;
           }
         }
       }
@@ -235,6 +247,7 @@ class _WorkoutExerciseGrouping {
   final Exercise exercise;
   final WorkoutExercise workoutExercise;
   final Set<ExerciseType> supportedTypes = {};
+  final Map<Muscle, MuscleRole> muscles = {};
 
   WorkoutExerciseDetail toDetail() {
     final isReps = workoutExercise.type == ExerciseType.reps;
@@ -242,6 +255,7 @@ class _WorkoutExerciseGrouping {
       exercise: exercise,
       type: workoutExercise.type,
       supportedTypes: supportedTypes.toList(),
+      muscles: {for (final muscle in Muscle.values) muscle: ?muscles[muscle]},
       isBilateral: exercise.isBilateral,
       side: workoutExercise.side,
       targetReps: isReps ? workoutExercise.targetReps : null,

@@ -139,7 +139,9 @@ class _ExercisesScreenState extends State<ExercisesScreen> {
 
                   return Dismissible(
                     key: ValueKey(exercise.id),
-                    direction: DismissDirection.endToStart,
+                    direction: exercise.isBuiltIn
+                        ? DismissDirection.none
+                        : DismissDirection.endToStart,
                     background: Container(
                       color: Theme.of(context).colorScheme.errorContainer,
                       alignment: Alignment.centerRight,

@@ -24,7 +24,7 @@ flutter test test/backup/backup_service_test.dart --plain-name "..."
 
 Verification order: build_runner -> `flutter analyze` -> `flutter test`.
 
-`flutter analyze` is clean and `flutter test` is green. `test/drift/workout_tracker/schema_test.dart` checks a fresh install lands at v2 and matches the snapshot; `migration_test.dart` covers v1 -> v2.
+`flutter analyze` is clean and `flutter test` is green. `test/drift/workout_tracker/schema_test.dart` checks a fresh install lands at v4 and matches the snapshot; `migration_test.dart` covers all v1 -> v4 steps, including built-in seeding and name-collision conversion.
 
 ## Code style (repo-specific)
 
@@ -44,12 +44,13 @@ Verification order: build_runner -> `flutter analyze` -> `flutter test`.
 - **Routing:** `StatefulShellRoute.indexedStack` with 4 branches (`/`, `/programs`, `/history`, `/more`). Detail routes set `parentNavigatorKey: _rootNavigatorKey` to cover the bottom nav. `/session` is root-level, reads `WorkoutSessionArgs` from `state.extra` with an unchecked cast; `/session/challenge` nests under it.
 - **UI/state:** `ChangeNotifier` ViewModels in `lib/ui/<feature>/view_models/`; screens are always `widgets/<name>_screen.dart`. Repos return Drift `watch()`/`watchSingle()` streams consumed by `StreamBuilder` - extend a repo stream rather than adding manual refresh.
 - **Input hygiene:** the repo layer trims all user text and stores empty optional strings as `null` (`exercise_repo.dart`, `workout_repo.dart`, `program_repo.dart`).
-- **Features:** program/workout/exercise planning, circuit-based session logging, challenges, stats + body-weight logs (on Home, below today's workout), schedule + streak calendar, JSON backup/restore under More.
+- **Features:** program/workout/exercise planning, circuit-based session logging, challenges, stats + body-weight logs (on Home, below today's workout), schedule + streak calendar, JSON backup/restore under More, and locked built-in exercises seeded from `lib/data/models/built_in_exercises.dart`.
 
 ## Database / schema
 
-- `schemaVersion` is **2** (v2 added `ChallengeScreenVisits`). `onUpgrade` uses `stepByStep` from `database.steps.dart` (regenerate with `dart run drift_dev make-migrations`). Never hand-edit `database.g.dart`, `database.steps.dart`, or `test/drift/**/generated/*`.
-- Tracked snapshots: `drift_schemas/workout_tracker/drift_schema_v*.json` (v1, v2). For a new version: bump it, dump a new snapshot (snapshots are immutable - never regenerate old ones), run `make-migrations`, add the `fromNToN+1` step and extend the migration test together.
+- `schemaVersion` is **4** (v2 added `ChallengeScreenVisits`, v3 added `ExerciseMuscles`, v4 added `Exercises.isBuiltIn`/`animationName`). `onUpgrade` uses `stepByStep` from `database.steps.dart` (regenerate with `dart run drift_dev make-migrations`). Never hand-edit `database.g.dart`, `database.steps.dart`, or `test/drift/**/generated/*`.
+- Tracked snapshots: `drift_schemas/workout_tracker/drift_schema_v*.json` (v1, v2, v3, v4). For a new version: bump it, dump a new snapshot (snapshots are immutable - never regenerate old ones), run `schema generate` and `make-migrations`, add the `fromNToN+1` step and extend the migration test together.
+- Built-in exercises come from `lib/data/models/built_in_exercises.dart`. `beforeOpen` calls `AppDatabase.syncBuiltInExercises()` on every open: it seeds missing defaults and reapplies definitions to rows whose normalized name matches, preserving the row id so workout/history FKs stay valid. Built-in rows are locked in `ExerciseRepo` and the UI; user exercises may not reuse a built-in name. `BuiltInExercise.animationFile` names a `.glb` under `assets/models/`; exercises without one use `body.glb`.
 - `StreakStats` is a singleton table (one row, `id == 1`) seeded in `onCreate`; `getSingle()` throws without it. Any upgrade that recreates it must reseed. Streak logic uses the schedule (`StreakService` depends on `ScheduleRepo` / `WorkoutScheduleChanges.weekdayMask`), not only session history.
 - FK delete behaviour is mixed and deliberate: cascade on `ExerciseSupportedTypes.exerciseId`, `WorkoutExercises.workoutId`, `SessionCircuits.sessionId`, `SessionExerciseLogs.circuitId`, `ChallengeLogs.sessionId`; restrict on `WorkoutExercises.exerciseId`, `WorkoutSessions.workoutId`/`programId`, `SessionExerciseLogs.exerciseId`, `ChallengeLogs.exerciseId`. `Workouts.programId` has no `onDelete` (NO ACTION), so `deleteProgram` throws while workouts remain.
 - Exactly one active program; `ProgramRepo.setActiveProgram` clears the others in a transaction.
@@ -60,7 +61,7 @@ Verification order: build_runner -> `flutter analyze` -> `flutter test`.
 
 ## Backup / restore
 
-- JSON uses `format: workout_tracker_backup`, `backupVersion: 1`, and `databaseSchemaVersion` in `_supportedSchemaVersions` (1, 2). Schema 1 backups omit `challengeScreenVisits` and restore it empty; schema 2 requires it. A schema bump needs `_parseBackup` updated the same way.
+- JSON uses `format: workout_tracker_backup`, `backupVersion: 1`, and `databaseSchemaVersion` in `_supportedSchemaVersions` (1, 2, 3, 4). Schema 1 backups omit `challengeScreenVisits` and restore it empty; schema 2 requires it; schema 3 adds `exerciseMuscles`; schema 4 adds `exercises.isBuiltIn`/`animationName` and older backups restore them as `false`/`null`. A schema bump needs `_parseBackup` updated the same way.
 - Only these SharedPreferences keys are backed up/restored: `rest_duration_seconds`, `workout_index_<programId>`, `program_run_start_<programId>` (see `SharedPreferenceService`). Restore is transactional across DB + prefs and removes obsolete scoped keys.
 - Backups include private workout/body-weight history.
 

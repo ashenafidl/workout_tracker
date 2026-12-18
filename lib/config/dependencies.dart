@@ -37,6 +37,9 @@ final getIt = GetIt.instance;
 Future<void> setupDependencies() async {
   // DB
   getIt.registerLazySingleton<AppDatabase>(AppDatabase.new);
+  // Opening the database runs beforeOpen, which keeps built-in exercises in
+  // sync on every app start.
+  await getIt<AppDatabase>().customSelect("SELECT 1").get();
 
   // Shared Preference
   final prefs = await SharedPreferences.getInstance();

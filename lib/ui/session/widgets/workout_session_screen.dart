@@ -3,7 +3,11 @@ import "package:material_ui/material_ui.dart";
 import "package:phosphor_icons/phosphor_icons.dart";
 import "package:wakelock_plus/wakelock_plus.dart";
 import "package:workout_tracker/config/dependencies.dart";
+import "package:workout_tracker/core/widgets/body_map/muscle_summary.dart";
 import "package:workout_tracker/core/widgets/exercise_animation.dart";
+import "package:workout_tracker/core/widgets/slide_pages.dart";
+import "package:workout_tracker/data/models/built_in_exercises.dart";
+import "package:workout_tracker/data/models/exercises.dart";
 import "package:workout_tracker/data/models/workout.dart";
 import "package:workout_tracker/database/database.dart";
 import "package:workout_tracker/ui/session/view_models/workout_session_view_model.dart";
@@ -229,7 +233,10 @@ class _WorkoutSessionScreenState extends State<WorkoutSessionScreen> {
     return switch (vm.phase) {
       SessionPhase.countdown ||
       SessionPhase.preparingDuration => CountdownView(value: vm.countdown),
-      SessionPhase.exercising => const ExerciseAnimation(animationName: "body"),
+      SessionPhase.exercising => _ExerciseSlideView(
+        key: ValueKey((vm.currentStepIndex, vm.currentExercise.exercise.id)),
+        exercise: vm.currentExercise,
+      ),
       SessionPhase.resting => RestView(
         secondsRemaining: vm.restSecondsRemaining,
         nextCircuit: vm.currentCircuit + 1,
@@ -245,5 +252,64 @@ class _WorkoutSessionScreenState extends State<WorkoutSessionScreen> {
         },
       ),
     };
+  }
+}
+
+class _ExerciseSlideView extends StatelessWidget {
+  const new({super.key, required this.exercise});
+
+  final WorkoutExerciseDetail exercise;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final description = exercise.exercise.description;
+    final animationName =
+        exercise.exercise.animationName ?? defaultExerciseAnimationName;
+    final animationFile =
+        builtInExerciseForName(exercise.exercise.name)?.animationFile ??
+        defaultExerciseAnimationFile;
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+      child: SlidePages(
+        pages: [
+          ExerciseAnimation(
+            animationName: animationName,
+            animationFile: animationFile,
+          ),
+          SingleChildScrollView(
+            padding: const EdgeInsets.all(8),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text("How to", style: theme.textTheme.titleSmall),
+                const SizedBox(height: 8),
+                Text(
+                  description ?? "No description",
+                  style: description == null
+                      ? theme.textTheme.bodyMedium?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        )
+                      : theme.textTheme.bodyMedium,
+                ),
+                const SizedBox(height: 16),
+                Text("Target muscles", style: theme.textTheme.titleSmall),
+                const SizedBox(height: 8),
+                if (exercise.muscles.isEmpty)
+                  Text(
+                    "No muscles set.",
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  )
+                else
+                  MuscleSummary(muscles: exercise.muscles, height: 160),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }

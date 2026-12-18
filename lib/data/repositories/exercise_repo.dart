@@ -1,4 +1,5 @@
 import "package:drift/drift.dart";
+import "package:workout_tracker/data/models/built_in_exercises.dart";
 import "package:workout_tracker/data/models/exercises.dart";
 import "package:workout_tracker/data/models/muscles.dart";
 import "package:workout_tracker/database/database.dart";
@@ -211,9 +212,13 @@ class ExerciseRepo {
     if (types.isEmpty) {
       throw ArgumentError.value(types, "types", "Select at least one type");
     }
+    final trimmedName = name.trim();
+    if (_isBuiltInName(trimmedName)) {
+      throw StateError("That name belongs to a built-in exercise");
+    }
     final trimmedDescription = description?.trim();
     final companion = ExercisesCompanion.insert(
-      name: name.trim(),
+      name: trimmedName,
       description: Value(
         trimmedDescription?.isNotEmpty == true ? trimmedDescription : null,
       ),
@@ -248,9 +253,19 @@ class ExerciseRepo {
     if (types.isEmpty) {
       throw ArgumentError.value(types, "types", "Select at least one type");
     }
+    final trimmedName = name.trim();
+    if (_isBuiltInName(trimmedName)) {
+      throw StateError("That name belongs to a built-in exercise");
+    }
+    final existing = await (_db.select(
+      _db.exercises,
+    )..where((row) => row.id.equals(id))).getSingleOrNull();
+    if (existing?.isBuiltIn == true) {
+      throw StateError("Built-in exercises cannot be edited");
+    }
     final trimmedDescription = description?.trim();
     final companion = ExercisesCompanion(
-      name: Value(name.trim()),
+      name: Value(trimmedName),
       description: Value(
         trimmedDescription?.isNotEmpty == true ? trimmedDescription : null,
       ),
@@ -328,7 +343,20 @@ class ExerciseRepo {
   }
 
   Future<void> deleteExercise(int id) async {
+    final existing = await (_db.select(
+      _db.exercises,
+    )..where((row) => row.id.equals(id))).getSingleOrNull();
+    if (existing?.isBuiltIn == true) {
+      throw StateError("Built-in exercises cannot be deleted");
+    }
     await (_db.delete(_db.exercises)..where((tbl) => tbl.id.equals(id))).go();
+  }
+
+  bool _isBuiltInName(String name) {
+    final normalized = normalizeExerciseName(name);
+    return builtInExercises.any(
+      (exercise) => exercise.normalizedName == normalized,
+    );
   }
 }
 

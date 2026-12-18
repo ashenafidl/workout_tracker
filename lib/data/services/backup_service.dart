@@ -39,7 +39,16 @@ const _schemaV2Tables = {"challengeScreenVisits"};
 
 /// Tables added in schema 3. Older backups omit them and restore them empty.
 const _schemaV3Tables = {"exerciseMuscles"};
-const _supportedSchemaVersions = {1, 2, 3};
+const _exerciseFieldsV3 = {
+  "id",
+  "name",
+  "description",
+  "isBilateral",
+  "createdAt",
+  "updatedAt",
+};
+const _exerciseFieldsV4 = {..._exerciseFieldsV3, "isBuiltIn", "animationName"};
+const _supportedSchemaVersions = {1, 2, 3, 4};
 const _dateFields = {
   "createdAt",
   "updatedAt",
@@ -286,14 +295,7 @@ class BackupService {
       if (schemaVersion >= 3) ..._schemaV3Tables,
     }, "database");
 
-    final exercises = _readRows(rawDatabase["exercises"], "exercises", const {
-      "id",
-      "name",
-      "description",
-      "isBilateral",
-      "createdAt",
-      "updatedAt",
-    }, Exercise.fromJson);
+    final exercises = _readExercises(rawDatabase["exercises"], schemaVersion);
     final exerciseSupportedTypes = _readRows(
       rawDatabase["exerciseSupportedTypes"],
       "exerciseSupportedTypes",
@@ -446,6 +448,29 @@ class BackupService {
       challengeScreenVisits: List.unmodifiable(challengeScreenVisits),
       streakStats: List.unmodifiable(streakStats),
       bodyWeightLogs: List.unmodifiable(bodyWeightLogs),
+    );
+  }
+
+  List<Exercise> _readExercises(Object? raw, int schemaVersion) {
+    if (schemaVersion >= 4) {
+      return _readRows(raw, "exercises", _exerciseFieldsV4, Exercise.fromJson);
+    }
+    // Older backups predate built-in flags and animations. Fill in their
+    // defaults before decoding so the generated fromJson gets every field.
+    final upgraded = raw is List<Object?>
+        ? [
+            for (final row in raw)
+              if (row is Map<String, Object?>)
+                {...row, "isBuiltIn": false, "animationName": null}
+              else
+                row,
+          ]
+        : raw;
+    return _readRows(
+      upgraded,
+      "exercises",
+      _exerciseFieldsV4,
+      Exercise.fromJson,
     );
   }
 
